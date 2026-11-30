@@ -145,16 +145,19 @@ export function Sub({ children }: { children: React.ReactNode }) {
 }
 
 /** Tabla simple con anchos fijos por columna y scroll horizontal. */
-export function Table({ cols, rows, onRowPress, maxHeight, fijas }: {
+export function Table({ cols, rows, onRowPress, maxHeight, fijas, escala = 1 }: {
   cols: { key: string; label: string; w: number; align?: 'left' | 'right' | 'center' }[];
   rows: { key: string; cells: Record<string, React.ReactNode>; style?: Record<string, StyleProp<ViewStyle>> }[];
   onRowPress?: (key: string) => void;
   maxHeight?: number;
   /** Cantidad de columnas iniciales que quedan fijas al desplazar horizontalmente. */
   fijas?: number;
+  /** Achica letras, alturas y espacios (1 = normal). Los anchos de columna los ajusta quien llama. */
+  escala?: number;
 }) {
+  const e = estilosEscala(escala);
   if (fijas && fijas > 0 && fijas < cols.length) {
-    return <TablaFija cols={cols} rows={rows} onRowPress={onRowPress} maxHeight={maxHeight} fijas={fijas} />;
+    return <TablaFija cols={cols} rows={rows} onRowPress={onRowPress} maxHeight={maxHeight} fijas={fijas} escala={escala} />;
   }
   const body = rows.map((r, i) => (
     <Pressable
@@ -165,8 +168,8 @@ export function Table({ cols, rows, onRowPress, maxHeight, fijas }: {
       {cols.map((c) => {
         const v = r.cells[c.key];
         return (
-          <View key={c.key} style={[s.td, { width: c.w, alignItems: c.align === 'right' ? 'flex-end' : c.align === 'center' ? 'center' : 'flex-start' }, r.style?.[c.key]]}>
-            {typeof v === 'string' || typeof v === 'number' ? <Text style={s.tdText} numberOfLines={2}>{v}</Text> : v}
+          <View key={c.key} style={[s.td, e.celda, { width: c.w, alignItems: c.align === 'right' ? 'flex-end' : c.align === 'center' ? 'center' : 'flex-start' }, r.style?.[c.key]]}>
+            {typeof v === 'string' || typeof v === 'number' ? <Text style={[s.tdText, e.td]} numberOfLines={2}>{v}</Text> : v}
           </View>
         );
       })}
@@ -177,8 +180,8 @@ export function Table({ cols, rows, onRowPress, maxHeight, fijas }: {
       <View>
         <View style={s.thRow}>
           {cols.map((c) => (
-            <View key={c.key} style={[s.th, { width: c.w, alignItems: c.align === 'right' ? 'flex-end' : c.align === 'center' ? 'center' : 'flex-start' }]}>
-              <Text style={s.thText} numberOfLines={2}>{c.label}</Text>
+            <View key={c.key} style={[s.th, e.celda, { width: c.w, alignItems: c.align === 'right' ? 'flex-end' : c.align === 'center' ? 'center' : 'flex-start' }]}>
+              <Text style={[s.thText, e.th]} numberOfLines={2}>{c.label}</Text>
             </View>
           ))}
         </View>
@@ -191,21 +194,29 @@ export function Table({ cols, rows, onRowPress, maxHeight, fijas }: {
 /** Tabla con las primeras `fijas` columnas inmóviles y el resto con scroll horizontal.
  *  Las filas tienen alto fijo para que ambas mitades queden alineadas. */
 const ALTO_TH = 46, ALTO_TR = 50;
-function TablaFija({ cols, rows, onRowPress, maxHeight, fijas }: {
+/** Tamaños de letra y espacios de la tabla según la escala elegida. */
+const estilosEscala = (k: number) => ({
+  celda: { paddingVertical: 8 * k, paddingHorizontal: Math.max(4, 8 * k) },
+  th: { fontSize: Math.round(12 * k * 10) / 10 },
+  td: { fontSize: Math.round(13 * k * 10) / 10 },
+});
+function TablaFija({ cols, rows, onRowPress, maxHeight, fijas, escala = 1 }: {
   cols: { key: string; label: string; w: number; align?: 'left' | 'right' | 'center' }[];
   rows: { key: string; cells: Record<string, React.ReactNode>; style?: Record<string, StyleProp<ViewStyle>> }[];
   onRowPress?: (key: string) => void;
   maxHeight?: number;
   fijas: number;
+  escala?: number;
 }) {
   const [hov, setHov] = useState<string | null>(null);
+  const e = estilosEscala(escala);
   const alinear = (a?: string): 'flex-end' | 'center' | 'flex-start' => (a === 'right' ? 'flex-end' : a === 'center' ? 'center' : 'flex-start');
   const parte = (cs: typeof cols, sombra: boolean) => (
     <View style={sombra ? { borderRightWidth: 2, borderColor: C.line, backgroundColor: C.card } : undefined}>
-      <View style={[s.thRow, { height: ALTO_TH }]}>
+      <View style={[s.thRow, { height: ALTO_TH * escala }]}>
         {cs.map((c) => (
-          <View key={c.key} style={[s.th, { width: c.w, alignItems: alinear(c.align) }]}>
-            <Text style={s.thText} numberOfLines={2}>{c.label}</Text>
+          <View key={c.key} style={[s.th, e.celda, { width: c.w, alignItems: alinear(c.align) }]}>
+            <Text style={[s.thText, e.th]} numberOfLines={2}>{c.label}</Text>
           </View>
         ))}
       </View>
@@ -216,7 +227,7 @@ function TablaFija({ cols, rows, onRowPress, maxHeight, fijas }: {
           onHoverIn={() => setHov(r.key)}
           onHoverOut={() => setHov((v) => (v === r.key ? null : v))}
           style={[
-            s.tr, { height: ALTO_TR, backgroundColor: C.card },
+            s.tr, { height: ALTO_TR * escala, backgroundColor: C.card },
             i % 2 === 1 && { backgroundColor: '#FAF9F6' },
             hov === r.key && { backgroundColor: C.brandSoft },
           ]}
@@ -224,8 +235,8 @@ function TablaFija({ cols, rows, onRowPress, maxHeight, fijas }: {
           {cs.map((c) => {
             const v = r.cells[c.key];
             return (
-              <View key={c.key} style={[s.td, { width: c.w, alignItems: alinear(c.align) }, r.style?.[c.key]]}>
-                {typeof v === 'string' || typeof v === 'number' ? <Text style={s.tdText} numberOfLines={2}>{v}</Text> : v}
+              <View key={c.key} style={[s.td, e.celda, { width: c.w, alignItems: alinear(c.align) }, r.style?.[c.key]]}>
+                {typeof v === 'string' || typeof v === 'number' ? <Text style={[s.tdText, e.td]} numberOfLines={2}>{v}</Text> : v}
               </View>
             );
           })}
