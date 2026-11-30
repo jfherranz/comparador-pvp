@@ -9,16 +9,13 @@ import Resumen from './src/screens/Resumen';
 import Comparador from './src/screens/Comparador';
 import Mapa from './src/screens/Mapa';
 import Evolucion from './src/screens/Evolucion';
-import Brechas from './src/screens/Brechas';
-import Ficha from './src/screens/Ficha';
-import Galeria from './src/screens/Galeria';
 import Cargar from './src/screens/Cargar';
 import Datos from './src/screens/Datos';
 import Login from './src/screens/Login';
 
 const PANTALLAS: Record<ScreenKey, React.ComponentType> = {
-  resumen: Resumen, comparador: Comparador, mapa: Mapa, evolucion: Evolucion, brechas: Brechas,
-  ficha: Ficha, galeria: Galeria, cargar: Cargar, datos: Datos,
+  resumen: Resumen, comparador: Comparador, mapa: Mapa, evolucion: Evolucion,
+  cargar: Cargar, datos: Datos,
 };
 
 function Main() {

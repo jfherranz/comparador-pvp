@@ -51,16 +51,13 @@ function Cuenta({ onClose }: { onClose: () => void }) {
 }
 
 export type ScreenKey =
-  | 'resumen' | 'comparador' | 'mapa' | 'evolucion' | 'brechas' | 'ficha' | 'galeria' | 'cargar' | 'datos';
+  | 'resumen' | 'comparador' | 'mapa' | 'evolucion' | 'cargar' | 'datos';
 
 export const SCREENS: { key: ScreenKey; label: string; icon: string; soloAdmin?: boolean }[] = [
   { key: 'resumen', label: 'Resumen', icon: '◎' },
   { key: 'comparador', label: 'Comparador', icon: '☰' },
   { key: 'mapa', label: 'Mapa de calor', icon: '▦' },
   { key: 'evolucion', label: 'Evolución', icon: '↗' },
-  { key: 'brechas', label: 'Brechas', icon: '⇅' },
-  { key: 'ficha', label: 'Ficha cadena', icon: '▤' },
-  { key: 'galeria', label: 'Galería', icon: '▣' },
   { key: 'cargar', label: 'Cargar fotos', icon: '⇪', soloAdmin: true },
   { key: 'datos', label: 'Datos', icon: '⚙' },
 ];
