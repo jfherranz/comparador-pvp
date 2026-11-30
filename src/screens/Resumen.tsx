@@ -52,7 +52,8 @@ export default function Resumen() {
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14 }}>
         <Card title="Índice LG por cadena" style={{ flexGrow: 1, flexShrink: 1, flexBasis: 340, minWidth: 0 }}>
           {a.porCadena.length === 0 && <Empty text="Sin datos para estos filtros." />}
-          {a.porCadena.map((c, i) => <FilaIndice key={i} c={c} />)}
+          {/* key por cadena: al cambiar de cadena la barra vuelve a crecer desde cero */}
+          {a.porCadena.map((c) => <FilaIndice key={`${c.cadena}-${periodo}`} c={c} />)}
           {a.porCadena.length > 0 && <Text style={{ color: C.muted, fontSize: 11 }}>La línea negra marca 100 %.</Text>}
         </Card>
 
@@ -89,9 +90,9 @@ export default function Resumen() {
   );
 }
 
-/** Barra del índice LG de una cadena: al cambiar de cadena la barra se estira o encoge y cambia de color con suavidad. */
+/** Barra del índice LG de una cadena: al aparecer crece desde cero hasta su valor y su color pasa con suavidad al que corresponde. */
 function FilaIndice({ c }: { c: { cadena: string; indice: number | null; productos: number; alertas: number } }) {
-  const idx = useValorAnimado(c.indice ?? 0, 700, 0);
+  const idx = useValorAnimado(c.indice ?? 0, 900, 0);
   const col = colorIndice(c.indice == null ? null : idx);
   const w = Math.max(0, Math.min(1.4, idx)) / 1.4;
   return (
