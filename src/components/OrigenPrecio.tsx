@@ -11,6 +11,9 @@ import { clp, efectivo, LG, porKg } from '../logic/calc';
 import { C } from '../theme';
 import { Precio } from '../types';
 
+/** 1000 g → "1 Kg", 1500 g → "1,5 Kg", 500 g → "500 g". */
+const formato = (g: number) => (g >= 1000 ? `${String(g / 1000).replace('.', ',')} Kg` : `${g} g`);
+
 const fecha = (iso?: string | null) => {
   if (!iso) return '–';
   const [a, m, d] = iso.slice(0, 10).split('-');
@@ -23,7 +26,7 @@ export function OrigenPrecio({ sel, filas, onClose }: {
   filas: Precio[];
   onClose: () => void;
 }) {
-  const { fotos, precios } = useApp();
+  const { precios } = useApp();
   const [visor, setVisor] = useState<{ uri: string; titulo: string } | null>(null);
   if (!sel) return null;
 
@@ -57,7 +60,6 @@ export function OrigenPrecio({ sel, filas, onClose }: {
       </Text>
     );
   };
-  const fotoDe = (id: string | null) => (id ? fotos.find((f) => f.id === id) : undefined);
 
   const ampliar = async (p: Precio) => {
     if (!p.fotoId) return;
@@ -79,14 +81,13 @@ export function OrigenPrecio({ sel, filas, onClose }: {
         <Pressable style={[ui.sheet, { maxHeight: '90%' }]} onPress={() => {}}>
           <Text style={ui.sheetTitle}>{sel.producto}</Text>
           <Text style={{ color: sel.marca === LG ? C.brand : C.muted, fontWeight: '700', marginBottom: 4 }}>
-            {sel.marca} · {clp(sel.valor)}/kg
+            {sel.marca}
           </Text>
           <Text style={{ color: C.muted, fontSize: 12, marginBottom: 10 }}>
             Precio vigente: última foto del período{anteriores ? ` (hay ${anteriores} ${anteriores === 1 ? 'registro anterior' : 'registros anteriores'} de este mes que no se usan)` : ''}.
           </Text>
           <ScrollView style={{ flexGrow: 0 }}>
             {lista.map((p) => {
-              const f = fotoDe(p.fotoId);
               return (
                 <View key={p.id} style={{ borderWidth: 1, borderColor: C.line, borderRadius: 12, padding: 10, marginBottom: 10 }}>
                   {p.fotoId ? (
@@ -105,11 +106,9 @@ export function OrigenPrecio({ sel, filas, onClose }: {
                     {dato('Cadena', p.cadena, true)}
                     {dato('Marca', p.marca)}
                     {dato('Fecha de la foto', fecha(p.fecha))}
-                    {f ? dato('Subida a la app', fecha(f.createdAt)) : null}
                     {dato('PVP normal', clp(p.pvpNormal))}
                     {p.pvpOferta ? dato('Oferta / mayor', clp(p.pvpOferta)) : null}
-                    {dato('Formato', `${p.formato} g`)}
-                    {dato('$/kg', clp(porKg(p)), true)}
+                    {dato('Formato', formato(p.formato))}
                     <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 3, gap: 8 }}>
                       <Text style={{ color: C.muted, fontSize: 13 }}>Variación precio normal</Text>
                       <View style={{ flexShrink: 1 }}>{variacion(p)}</View>
