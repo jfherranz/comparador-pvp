@@ -10,6 +10,7 @@ import {
 } from '../logic/importar';
 import { C } from '../theme';
 import * as R from '../store/remoto';
+import { loadFoto } from '../store/storage';
 import { VisorFoto } from '../components/VisorFoto';
 
 type Fila = {
@@ -52,7 +53,7 @@ function errorItem(it: Item, cadenas: string[]): string | null {
 }
 
 export default function Cargar() {
-  const { rol, maestros, fotos, guardarCarga, addMaestro } = useApp();
+  const { rol, maestros, fotos, precios, guardarCarga, addMaestro } = useApp();
   const [items, setItems] = useState<Item[]>([]);
   const [archivos, setArchivos] = useState<ArchivoCarpeta[] | null>(null);
   const [analisis, setAnalisis] = useState<{ nombre: string; data: AnalisisMensual }[]>([]);
@@ -63,6 +64,7 @@ export default function Cargar() {
   const [cadenaManual, setCadenaManual] = useState(maestros.cadenas[0]);
   const [fechaManual, setFechaManual] = useState(hoy());
   const [visor, setVisor] = useState<Item | null>(null);
+  const [visorPrevio, setVisorPrevio] = useState<{ uri: string; titulo: string } | null>(null);
   const [progreso, setProgreso] = useState<{ hechas: number; total: number; actual: string } | null>(null);
   const [resumen, setResumen] = useState<Resumen | null>(null);
 
@@ -214,6 +216,36 @@ export default function Cargar() {
   // ---- Guardar ----
   const guardables = items.filter((i) => i.filas.length && !porAprobar(i) && !errorItem(i, maestros.cadenas));
   const sinAprobar = items.filter((i) => porAprobar(i)).length;
+
+  // ---- Contradicciones: el mismo producto, marca y cadena en el mismo mes con otro precio ----
+  // (los catálogos cambian una vez al mes y el precio es igual en todas las salas: una diferencia suele ser un fleje sin cambiar o un destacado olvidado)
+  type Previo = { normal: number | null; oferta: number | null; fecha: string; fotoId: string | null; origen: 'guardado' | 'revision'; dataUri?: string | null };
+  const contradicciones = (it: Item, f: Fila): Previo[] => {
+    if (!f.producto || !f.marca) return [];
+    const n = num(f.normal), o = num(f.oferta);
+    if (n == null && o == null) return [];
+    const per = it.fecha.slice(0, 7);
+    const distinto = (pn: number | null, po: number | null) => pn !== n || po !== o;
+    const out: Previo[] = [];
+    for (const p of precios) {
+      if (p.cadena === it.cadena && p.producto === f.producto && p.marca === f.marca && p.fecha.slice(0, 7) === per && distinto(p.pvpNormal, p.pvpOferta))
+        out.push({ normal: p.pvpNormal, oferta: p.pvpOferta, fecha: p.fecha, fotoId: p.fotoId, origen: 'guardado' });
+    }
+    for (const ot of items) {
+      if (ot.cadena !== it.cadena || ot.fecha.slice(0, 7) !== per) continue;
+      for (const g of ot.filas) {
+        if (g.key !== f.key && g.producto === f.producto && g.marca === f.marca && distinto(num(g.normal), num(g.oferta)))
+          out.push({ normal: num(g.normal), oferta: num(g.oferta), fecha: ot.fecha, fotoId: null, origen: 'revision', dataUri: ot.dataUri });
+      }
+    }
+    const vistos = new Set<string>(); // una línea por precio distinto
+    return out.filter((x) => { const k = `${x.normal}|${x.oferta}|${x.origen}`; if (vistos.has(k)) return false; vistos.add(k); return true; });
+  };
+  const conContradiccion = items.reduce((t, it) => t + it.filas.filter((f) => contradicciones(it, f).length).length, 0);
+  const verPrevio = async (c: Previo) => {
+    const uri = c.dataUri ?? (c.fotoId ? (R.REMOTO ? await R.urlFoto(c.fotoId) : await loadFoto(c.fotoId)) : undefined);
+    if (uri) setVisorPrevio({ uri, titulo: `Foto anterior · ${c.fecha.split('-').reverse().join('-')}` });
+  };
   const totalFilas = guardables.reduce((n, i) => n + i.filas.length, 0);
   const errores = guardables.flatMap((i) => i.filas.map((f) => errorFila(f, maestros.productos, maestros.marcas))).filter(Boolean).length;
   const bloqueados = items.filter((i) => i.filas.length && errorItem(i, maestros.cadenas)).length;
@@ -370,6 +402,26 @@ export default function Cargar() {
                             <Btn small kind="ghost" label="+ Otra marca nueva" onPress={() => setNuevaMarca({ fila: f.key, texto: '' })} />
                           </Row>
                         ) : null}
+                        {(() => {
+                          const cs = contradicciones(it, f);
+                          if (!cs.length) return null;
+                          return (
+                            <View style={{ marginTop: 8, backgroundColor: '#FFF4D6', borderColor: '#F2D27A', borderWidth: 1, borderRadius: 8, padding: 8 }}>
+                              <Text style={{ color: '#6B4A00', fontWeight: '800', fontSize: 13 }}>⚠ Precio distinto en {it.cadena} este mes</Text>
+                              {cs.map((c, j) => (
+                                <Row key={j} style={{ marginTop: 4, alignItems: 'center', justifyContent: 'space-between' }}>
+                                  <Text style={{ color: '#6B4A00', fontSize: 12, flexShrink: 1 }}>
+                                    {c.origen === 'guardado' ? 'Ya guardado' : 'Otra foto en revisión'} ({c.fecha.split('-').reverse().join('-')}): normal {clp(c.normal)}{c.oferta ? ` · oferta ${clp(c.oferta)}` : ''}
+                                  </Text>
+                                  {c.fotoId || c.dataUri ? <Btn small kind="ghost" label="Ver foto" onPress={() => verPrevio(c)} /> : null}
+                                </Row>
+                              ))}
+                              <Text style={{ color: '#6B4A00', fontSize: 11, marginTop: 4 }}>
+                                Revisa si el fleje quedó sin cambiar o falta un destacado. Puedes guardar igual.
+                              </Text>
+                            </View>
+                          );
+                        })()}
                         <Row style={{ marginTop: 6, alignItems: 'center' }}>
                           <TextInput value={f.obs} onChangeText={(v) => updFila(it.key, f.key, { obs: v })} placeholder="Observación / texto del fleje" style={[ui.input, { flexGrow: 1, minWidth: 220, marginBottom: 0 }]} />
                           <Text style={{ fontSize: 12, color: C.muted }}>Efectivo {clp(efectivo(prev))} · {clp(porKg(prev))}/kg</Text>
@@ -407,6 +459,7 @@ export default function Cargar() {
             {guardables.length} fotos · {totalFilas} precios listos{errores ? ` · ${errores} filas por corregir` : ''}
             {bloqueados ? ` · ${bloqueados} fotos con problemas no se guardarán` : ''}
             {sinAprobar ? ` · ${sinAprobar} fotos de terreno con filas sin visto bueno` : ''}
+            {conContradiccion ? ` · ⚠ ${conContradiccion} ${conContradiccion === 1 ? 'precio distinto' : 'precios distintos'} a otros del mismo mes` : ''}
           </Text>
           <Btn label={guardando ? 'Guardando…' : 'Guardar todo'} onPress={guardar} disabled={!totalFilas || guardando} />
         </Row>
@@ -428,6 +481,7 @@ export default function Cargar() {
         </Text>
       </Card>
       <VisorFoto uri={visor?.dataUri ?? null} titulo={visor ? `${visor.cadena} · ${visor.fecha}` : ''} onClose={() => setVisor(null)} />
+      <VisorFoto uri={visorPrevio?.uri ?? null} titulo={visorPrevio?.titulo} onClose={() => setVisorPrevio(null)} />
       <ResumenGuardado r={resumen} onClose={() => setResumen(null)} />
     </View>
   );
