@@ -289,8 +289,8 @@ export default function Cargar() {
                     <Row style={{ alignItems: 'flex-end' }}>
                       <Select label="Cadena" value={it.cadena} options={maestros.cadenas} onChange={(v) => upd(it.key, { cadena: v })} style={{ minWidth: 160 }} compact />
                       <Field label="Fecha" value={it.fecha} onChangeText={(v) => upd(it.key, { fecha: v })} style={{ width: 120 }} />
-                      <Badge text={`${it.filas.length} precios`} tone={it.filas.length ? 'good' : 'neutral'} />
-                      {porAprobar(it) ? <Badge text={`${porAprobar(it)} por aprobar`} tone="neutral" /> : null}
+                      <Badge text={`${it.filas.length} ${it.filas.length === 1 ? 'precio leído' : 'precios leídos'}`} tone={it.filas.length ? 'good' : 'neutral'} />
+                      {porAprobar(it) ? <Badge text={`Falta tu ✓ en ${porAprobar(it)} ${porAprobar(it) === 1 ? 'fila' : 'filas'}`} tone="warn" /> : it.origen === 'terreno' && it.filas.length ? <Badge text="✓ Todo aprobado" tone="good" /> : null}
                     </Row>
                     <Row>
                       <Btn small kind="ghost" label="+ Fila" onPress={() => upd(it.key, { filas: [...it.filas, filaVacia()] })} />
@@ -316,7 +316,7 @@ export default function Cargar() {
                         <Row style={{ marginTop: 6, alignItems: 'center' }}>
                           <TextInput value={f.obs} onChangeText={(v) => updFila(it.key, f.key, { obs: v })} placeholder="Observación / texto del fleje" style={[ui.input, { flexGrow: 1, minWidth: 220, marginBottom: 0 }]} />
                           <Text style={{ fontSize: 12, color: C.muted }}>Efectivo {clp(efectivo(prev))} · {clp(porKg(prev))}/kg</Text>
-                          {f.confianza === 'baja' && <Badge text="Revisar: lectura dudosa" tone="neutral" />}
+                          {f.confianza === 'baja' && <Badge text="Revisar: lectura dudosa" tone="warn" />}
                           {err && <Text style={{ color: C.red, fontSize: 12, fontWeight: '700' }}>{err}</Text>}
                           {f.ok === undefined ? (
                             <Pressable onPress={() => upd(it.key, { filas: it.filas.filter((x) => x.key !== f.key) })}>

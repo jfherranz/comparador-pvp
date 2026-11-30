@@ -123,9 +123,9 @@ export function Kpi({ label, value, sub, tone }: { label: string; value: string;
   );
 }
 
-export function Badge({ text, tone }: { text: string; tone: 'good' | 'bad' | 'neutral' }) {
-  const bg = tone === 'good' ? C.greenSoft : tone === 'bad' ? C.redSoft : '#EEE';
-  const fg = tone === 'good' ? C.green : tone === 'bad' ? C.red : C.muted;
+export function Badge({ text, tone }: { text: string; tone: 'good' | 'bad' | 'neutral' | 'warn' }) {
+  const bg = tone === 'good' ? C.greenSoft : tone === 'bad' ? C.redSoft : tone === 'warn' ? '#FFE9B3' : '#EEE';
+  const fg = tone === 'good' ? C.green : tone === 'bad' ? C.red : tone === 'warn' ? '#6B4A00' : C.muted;
   return (
     <View style={{ backgroundColor: bg, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2, alignSelf: 'flex-start' }}>
       <Text style={{ color: fg, fontWeight: '700', fontSize: 12 }}>{text}</Text>
