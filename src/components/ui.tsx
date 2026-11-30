@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   Modal, Pressable, ScrollView, StyleProp, StyleSheet, Text, TextInput, TextStyle, View, ViewStyle,
 } from 'react-native';
@@ -211,15 +211,18 @@ function TablaFija({ cols, rows, onRowPress, maxHeight, fijas, escala = 1 }: {
   const [hov, setHov] = useState<string | null>(null);
   const e = estilosEscala(escala);
   const alinear = (a?: string): 'flex-end' | 'center' | 'flex-start' => (a === 'right' ? 'flex-end' : a === 'center' ? 'center' : 'flex-start');
-  const parte = (cs: typeof cols, sombra: boolean) => (
-    <View style={sombra ? { borderRightWidth: 2, borderColor: C.line, backgroundColor: C.card } : undefined}>
-      <View style={[s.thRow, { height: ALTO_TH * escala }]}>
-        {cs.map((c) => (
-          <View key={c.key} style={[s.th, e.celda, { width: c.w, alignItems: alinear(c.align) }]}>
-            <Text style={[s.thText, e.th]} numberOfLines={2}>{c.label}</Text>
-          </View>
-        ))}
-      </View>
+  const sombra = { borderRightWidth: 2, borderColor: C.line, backgroundColor: C.card };
+  const cabecera = (cs: typeof cols) => (
+    <View style={[s.thRow, { height: ALTO_TH * escala, backgroundColor: C.card }]}>
+      {cs.map((c) => (
+        <View key={c.key} style={[s.th, e.celda, { width: c.w, alignItems: alinear(c.align) }]}>
+          <Text style={[s.thText, e.th]} numberOfLines={2}>{c.label}</Text>
+        </View>
+      ))}
+    </View>
+  );
+  const cuerpo = (cs: typeof cols) => (
+    <View>
       {rows.map((r, i) => (
         <Pressable
           key={r.key}
@@ -244,13 +247,31 @@ function TablaFija({ cols, rows, onRowPress, maxHeight, fijas, escala = 1 }: {
       ))}
     </View>
   );
-  const tabla = (
-    <View style={{ flexDirection: 'row' }}>
-      {parte(cols.slice(0, fijas), true)}
-      <ScrollView horizontal style={{ flex: 1 }}>{parte(cols.slice(fijas), false)}</ScrollView>
+  const izq = cols.slice(0, fijas);
+  const der = cols.slice(fijas);
+  // La fila de títulos va fuera del scroll vertical (queda siempre visible) y sigue el scroll horizontal del cuerpo.
+  const scrollTitulos = useRef<any>(null);
+  return (
+    <View>
+      <View style={{ flexDirection: 'row', zIndex: 1 }}>
+        <View style={sombra}>{cabecera(izq)}</View>
+        <ScrollView ref={scrollTitulos} horizontal scrollEnabled={false} showsHorizontalScrollIndicator={false} style={{ flex: 1 }}>
+          {cabecera(der)}
+        </ScrollView>
+      </View>
+      <ScrollView style={maxHeight ? { maxHeight } : undefined} nestedScrollEnabled>
+        <View style={{ flexDirection: 'row' }}>
+          <View style={sombra}>{cuerpo(izq)}</View>
+          <ScrollView
+            horizontal style={{ flex: 1 }} scrollEventThrottle={16}
+            onScroll={(ev) => scrollTitulos.current?.scrollTo({ x: ev.nativeEvent.contentOffset.x, animated: false })}
+          >
+            {cuerpo(der)}
+          </ScrollView>
+        </View>
+      </ScrollView>
     </View>
   );
-  return maxHeight ? <ScrollView style={{ maxHeight }}>{tabla}</ScrollView> : tabla;
 }
 
 export function Row({ children, style, wrap = true }: { children: React.ReactNode; style?: StyleProp<ViewStyle>; wrap?: boolean }) {

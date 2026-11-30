@@ -18,7 +18,10 @@ const leerTamano = () => {
 export default function Comparador() {
   const { cadena, periodo } = useApp();
   const a = useAnalisis();
-  const telefono = useWindowDimensions().width < 600;
+  const pantalla = useWindowDimensions();
+  const telefono = pantalla.width < 600;
+  // Alto de la tabla: así la fila de marcas queda fija arriba y las filas se desplazan debajo.
+  const altoTabla = Math.max(320, Math.round(pantalla.height * 0.72));
   const [tamano, setTamano] = useState(leerTamano);
   const k = telefono ? tamano : 1;
   const elegirTamano = (v: number) => { v = Math.round(Math.max(MIN_T, Math.min(MAX_T, v)) * 100) / 100; setTamano(v); try { if (Platform.OS === 'web') window.localStorage.setItem(CLAVE_TAMANO, String(v)); } catch {} };
@@ -107,7 +110,7 @@ export default function Comparador() {
             // Con dos dedos achica la tabla en vez de hacer zoom a toda la página; con uno sigue deslizando.
             style={telefono && Platform.OS === 'web' ? ({ touchAction: 'pan-x pan-y' } as any) : undefined}
           >
-            <Table cols={cols} rows={rows} fijas={a.marcas[0] === LG ? 2 : 1} escala={k} />
+            <Table cols={cols} rows={rows} fijas={a.marcas[0] === LG ? 2 : 1} escala={k} maxHeight={altoTabla} />
           </View>
         ) : <Empty text="Sin datos para estos filtros." />}
         {cadena === TODAS && rows.length > 0 && (
