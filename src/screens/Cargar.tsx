@@ -10,6 +10,7 @@ import {
 } from '../logic/importar';
 import { C } from '../theme';
 import * as R from '../store/remoto';
+import { VisorFoto } from '../components/VisorFoto';
 
 type Fila = {
   key: string; producto: string; marca: string; formato: string; normal: string; oferta: string; obs: string;
@@ -59,6 +60,7 @@ export default function Cargar() {
   const [guardando, setGuardando] = useState(false);
   const [cadenaManual, setCadenaManual] = useState(maestros.cadenas[0]);
   const [fechaManual, setFechaManual] = useState(hoy());
+  const [visor, setVisor] = useState<Item | null>(null);
 
   const upd = (key: string, patch: Partial<Item>) => setItems((xs) => xs.map((x) => (x.key === key ? { ...x, ...patch } : x)));
   const updFila = (ik: string, fk: string, patch: Partial<Fila>) =>
@@ -278,7 +280,10 @@ export default function Cargar() {
             <View key={it.key} style={{ borderTopWidth: idx ? 1 : 0, borderColor: C.line, paddingVertical: 14 }}>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14 }}>
                 {it.dataUri ? (
-                  <Image source={{ uri: it.dataUri }} style={{ width: 220, height: 220, borderRadius: 10, backgroundColor: '#111' }} resizeMode="contain" />
+                  <Pressable onPress={() => setVisor(it)}>
+                    <Image source={{ uri: it.dataUri }} style={{ width: 220, height: 220, borderRadius: 10, backgroundColor: '#111' }} resizeMode="contain" />
+                    <Text style={{ position: 'absolute', right: 8, bottom: 8, color: '#fff', backgroundColor: 'rgba(0,0,0,0.55)', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, fontSize: 12, fontWeight: '700' }}>🔍 Ampliar</Text>
+                  </Pressable>
                 ) : (
                   <View style={{ width: 220, height: 220, borderRadius: 10, backgroundColor: C.redSoft, alignItems: 'center', justifyContent: 'center', padding: 12 }}>
                     <Text style={{ color: C.red, textAlign: 'center' }}>Imagen no encontrada{'\n'}{it.archivo}</Text>
@@ -359,6 +364,7 @@ export default function Cargar() {
           Las fotos sin precios no se guardan. Una foto ya importada no vuelve a aparecer en el próximo análisis.
         </Text>
       </Card>
+      <VisorFoto uri={visor?.dataUri ?? null} titulo={visor ? `${visor.cadena} · ${visor.fecha}` : ''} onClose={() => setVisor(null)} />
     </View>
   );
 }
