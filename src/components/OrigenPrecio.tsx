@@ -1,0 +1,99 @@
+// Globo que muestra de qué foto(s) salió un precio del comparador: foto, cadena, marca, fechas y precios.
+import React, { useState } from 'react';
+import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import { Btn, s as ui } from './ui';
+import { FotoImg } from './FotoImg';
+import { VisorFoto } from './VisorFoto';
+import { useApp } from '../store/AppContext';
+import { loadFoto } from '../store/storage';
+import { REMOTO, urlFoto } from '../store/remoto';
+import { clp, LG, porKg } from '../logic/calc';
+import { C } from '../theme';
+import { Precio } from '../types';
+
+const fecha = (iso?: string | null) => {
+  if (!iso) return '–';
+  const [a, m, d] = iso.slice(0, 10).split('-');
+  return `${d}-${m}-${a}`;
+};
+
+export function OrigenPrecio({ sel, filas, onClose }: {
+  sel: { producto: string; marca: string; valor: number | null } | null;
+  /** Precios ya filtrados por cadena y período (los mismos que usa la tabla). */
+  filas: Precio[];
+  onClose: () => void;
+}) {
+  const { fotos } = useApp();
+  const [visor, setVisor] = useState<{ uri: string; titulo: string } | null>(null);
+  if (!sel) return null;
+
+  const lista = filas
+    .filter((p) => p.producto === sel.producto && p.marca === sel.marca && porKg(p) != null)
+    .sort((a, b) => b.fecha.localeCompare(a.fecha));
+  const fotoDe = (id: string | null) => (id ? fotos.find((f) => f.id === id) : undefined);
+
+  const ampliar = async (p: Precio) => {
+    if (!p.fotoId) return;
+    const uri = REMOTO ? await urlFoto(p.fotoId) : await loadFoto(p.fotoId);
+    if (uri) setVisor({ uri, titulo: `${p.cadena} · ${p.marca} · ${fecha(p.fecha)}` });
+  };
+
+  const dato = (etiqueta: string, valor: string, fuerte = false) => (
+    <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 3 }}>
+      <Text style={{ color: C.muted, fontSize: 13 }}>{etiqueta}</Text>
+      <Text style={{ color: C.ink, fontSize: 13, fontWeight: fuerte ? '800' : '600' }}>{valor}</Text>
+    </View>
+  );
+
+  return (
+    <>
+    <Modal visible transparent animationType="none" onRequestClose={onClose}>
+      <Pressable style={ui.backdrop} onPress={onClose}>
+        <Pressable style={[ui.sheet, { maxHeight: '90%' }]} onPress={() => {}}>
+          <Text style={ui.sheetTitle}>{sel.producto}</Text>
+          <Text style={{ color: sel.marca === LG ? C.brand : C.muted, fontWeight: '700', marginBottom: 4 }}>
+            {sel.marca} · {clp(sel.valor)}/kg
+          </Text>
+          <Text style={{ color: C.muted, fontSize: 12, marginBottom: 10 }}>
+            {lista.length === 1 ? 'Dato tomado de este registro:' : `Promedio de ${lista.length} registros:`}
+          </Text>
+          <ScrollView style={{ flexGrow: 0 }}>
+            {lista.map((p) => {
+              const f = fotoDe(p.fotoId);
+              return (
+                <View key={p.id} style={{ borderWidth: 1, borderColor: C.line, borderRadius: 12, padding: 10, marginBottom: 10 }}>
+                  {p.fotoId ? (
+                    <Pressable onPress={() => ampliar(p)}>
+                      <FotoImg id={p.fotoId} style={{ width: '100%', height: 200, borderRadius: 8, backgroundColor: '#111' }} />
+                      <Text style={{ position: 'absolute', right: 8, bottom: 8, color: '#fff', backgroundColor: 'rgba(0,0,0,0.55)', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, fontSize: 12, fontWeight: '700' }}>
+                        🔍 Ampliar
+                      </Text>
+                    </Pressable>
+                  ) : (
+                    <View style={{ height: 56, borderRadius: 8, backgroundColor: '#F0EEE8', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 10 }}>
+                      <Text style={{ color: C.muted, fontSize: 12, textAlign: 'center' }}>Sin foto: precio de partida cargado desde el Excel</Text>
+                    </View>
+                  )}
+                  <View style={{ marginTop: 8 }}>
+                    {dato('Cadena', p.cadena, true)}
+                    {dato('Marca', p.marca)}
+                    {dato('Fecha de la foto', fecha(p.fecha))}
+                    {f ? dato('Subida a la app', fecha(f.createdAt)) : null}
+                    {dato('PVP normal', clp(p.pvpNormal))}
+                    {p.pvpOferta ? dato('Oferta / mayor', clp(p.pvpOferta)) : null}
+                    {dato('Formato', `${p.formato} g`)}
+                    {dato('$/kg', clp(porKg(p)), true)}
+                    {p.obs ? <Text style={{ color: C.muted, fontSize: 12, marginTop: 4 }} numberOfLines={3}>{p.obs}</Text> : null}
+                  </View>
+                </View>
+              );
+            })}
+          </ScrollView>
+          <Btn label="Cerrar" kind="ghost" onPress={onClose} style={{ marginTop: 6 }} />
+        </Pressable>
+      </Pressable>
+    </Modal>
+    <VisorFoto uri={visor?.uri ?? null} titulo={visor?.titulo} onClose={() => setVisor(null)} />
+    </>
+  );
+}

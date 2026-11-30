@@ -1,11 +1,12 @@
 import React, { useRef, useState } from 'react';
-import { GestureResponderEvent, Platform, Text, useWindowDimensions, View } from 'react-native';
+import { GestureResponderEvent, Platform, Pressable, Text, useWindowDimensions, View } from 'react-native';
 import { Badge, Card, Empty, H, Row, Sub, Table } from '../components/ui';
 import { useApp } from '../store/AppContext';
 import { useAnalisis } from '../store/useAnalisis';
 import { clp, LG, pct, periodoLabel } from '../logic/calc';
 import { C } from '../theme';
 import { TODAS } from '../types';
+import { OrigenPrecio } from '../components/OrigenPrecio';
 
 // Tamaño de la tabla en el teléfono: se cambia pellizcando con dos dedos (se recuerda en este navegador).
 const CLAVE_TAMANO = 'comparador.tamano';
@@ -23,6 +24,7 @@ export default function Comparador() {
   // Alto de la tabla: así la fila de marcas queda fija arriba y las filas se desplazan debajo.
   const altoTabla = Math.max(320, Math.round(pantalla.height * 0.72));
   const [tamano, setTamano] = useState(leerTamano);
+  const [origen, setOrigen] = useState<{ producto: string; marca: string; valor: number | null } | null>(null);
   const k = telefono ? tamano : 1;
   const elegirTamano = (v: number) => { v = Math.round(Math.max(MIN_T, Math.min(MAX_T, v)) * 100) / 100; setTamano(v); try { if (Platform.OS === 'web') window.localStorage.setItem(CLAVE_TAMANO, String(v)); } catch {} };
   // Pellizcar la tabla con dos dedos la agranda o achica (solo teléfono).
@@ -71,7 +73,9 @@ export default function Comparador() {
       if (v == null) { cells['m:' + m] = ''; continue; }
       const masBarata = m !== LG && p.lg != null && v < p.lg;
       cells['m:' + m] = (
-        <Text style={{ fontSize: Math.round(13 * k * 10) / 10, fontWeight: m === LG ? '800' : '500', color: masBarata ? C.red : C.ink }}>{clp(v)}</Text>
+        <Pressable onPress={() => setOrigen({ producto: p.producto, marca: m, valor: v })} hitSlop={{ top: 14, bottom: 14, left: 10, right: 10 }}>
+          <Text style={{ fontSize: Math.round(13 * k * 10) / 10, fontWeight: m === LG ? '800' : '500', color: masBarata ? C.red : C.ink, textDecorationLine: 'underline', textDecorationStyle: 'dotted', textDecorationColor: C.line }}>{clp(v)}</Text>
+        </Pressable>
       );
       if (m === LG) style['m:' + m] = { backgroundColor: C.brandSoft };
       if (masBarata) style['m:' + m] = { backgroundColor: C.redSoft };
@@ -97,8 +101,8 @@ export default function Comparador() {
         }
         title={`${a.porProducto.length} productos · ${a.marcas.length} marcas`}
       >
-        {telefono && rows.length > 0 && (
-          <Text style={{ fontSize: 12, color: C.muted, marginBottom: 8 }}>Pellizca la tabla con dos dedos para achicarla o agrandarla.</Text>
+        {rows.length > 0 && (
+          <Text style={{ fontSize: 12, color: C.muted, marginBottom: 8 }}>Toca un precio para ver la foto de donde salió.{telefono ? ' Pellizca la tabla con dos dedos para achicarla o agrandarla.' : ''}</Text>
         )}
         {rows.length ? (
           <View
@@ -120,6 +124,7 @@ export default function Comparador() {
           </Text>
         )}
       </Card>
+      <OrigenPrecio sel={origen} filas={a.rows} onClose={() => setOrigen(null)} />
     </View>
   );
 }
