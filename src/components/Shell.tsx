@@ -73,11 +73,21 @@ export function Shell({ screen, setScreen, children }: {
   const { rol, setRol, cadena, setCadena, periodo, setPeriodo, periodos, maestros, remoto, usuario } = useApp();
   const [cuenta, setCuenta] = useState(false);
   const visibles = SCREENS.filter((x) => !x.soloAdmin || rol === 'admin');
+  // Sin cadena elegida no se muestra información (Cargar fotos no depende de la cadena de arriba).
+  const contenido = !cadena && screen !== 'cargar' ? (
+    <View style={{ alignItems: 'center', paddingVertical: 60, paddingHorizontal: 20 }}>
+      <Text style={{ fontSize: 40, color: C.accent }}>▲</Text>
+      <Text style={{ fontSize: 18, fontWeight: '800', color: C.ink, marginTop: 8, textAlign: 'center' }}>Selecciona una cadena</Text>
+      <Text style={{ color: C.muted, marginTop: 6, textAlign: 'center', maxWidth: 360 }}>
+        Elige la cadena en el selector de arriba para ver sus precios, comparaciones y fotos.
+      </Text>
+    </View>
+  ) : children;
 
   const filtros = (
     <View style={st.filters}>
       <Select
-        label="Cadena" value={cadena} options={[TODAS, ...maestros.cadenas]} onChange={setCadena}
+        label="Cadena" value={cadena} options={maestros.cadenas} onChange={setCadena} placeholder="Seleccionar cadena"
         style={{ minWidth: 150, flexGrow: 1 }} compact
       />
       <Select
@@ -133,7 +143,7 @@ export function Shell({ screen, setScreen, children }: {
         </View>
         <View style={{ flex: 1 }}>
           <View style={st.header}>{filtros}</View>
-          <ScrollView contentContainerStyle={st.content}>{children}</ScrollView>
+          <ScrollView contentContainerStyle={st.content}>{contenido}</ScrollView>
         </View>
       </View>
     );
@@ -148,7 +158,7 @@ export function Shell({ screen, setScreen, children }: {
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={st.tabs} contentContainerStyle={{ paddingHorizontal: 8 }}>
         {nav}
       </ScrollView>
-      <ScrollView contentContainerStyle={[st.content, { padding: 14 }]}>{children}</ScrollView>
+      <ScrollView contentContainerStyle={[st.content, { padding: 14 }]}>{contenido}</ScrollView>
     </View>
   );
 }

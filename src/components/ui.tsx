@@ -50,9 +50,9 @@ export function Chip({ label, active, onPress }: { label: string; active?: boole
 }
 
 /** Selector: abre una lista modal con buscador. */
-export function Select({ label, value, options, onChange, display, style, compact }: {
+export function Select({ label, value, options, onChange, display, style, compact, placeholder }: {
   label?: string; value: string; options: string[]; onChange: (v: string) => void;
-  display?: (v: string) => string; style?: StyleProp<ViewStyle>; compact?: boolean;
+  display?: (v: string) => string; style?: StyleProp<ViewStyle>; compact?: boolean; placeholder?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
@@ -62,7 +62,7 @@ export function Select({ label, value, options, onChange, display, style, compac
     <View style={style}>
       {label ? <Text style={s.label}>{label}</Text> : null}
       <Pressable onPress={() => { setQ(''); setOpen(true); }} style={[s.select, compact && { paddingVertical: 6 }]}>
-        <Text style={s.selectText} numberOfLines={1}>{value ? show(value) : 'Elegir…'}</Text>
+        <Text style={[s.selectText, !value && placeholder ? { color: C.muted } : null]} numberOfLines={1}>{value ? show(value) : placeholder ?? 'Elegir…'}</Text>
         <Text style={{ color: C.muted }}>▾</Text>
       </Pressable>
       <Modal visible={open} transparent animationType="none" onRequestClose={() => setOpen(false)}>

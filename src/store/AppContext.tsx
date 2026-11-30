@@ -60,7 +60,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [fotos, setFotos] = useState<Foto[]>([]);
   const [maestros, setMaestros] = useState<Maestros>(MAESTROS_INICIALES);
   const [rol, setRolState] = useState<Rol>(remoto ? 'precios' : 'admin');
-  const [cadena, setCadena] = useState<string>(TODAS);
+  const [cadena, setCadena] = useState<string>(''); // sin cadena elegida: las pantallas piden elegir una
   const [periodo, setPeriodo] = useState<string>(TODAS);
   const ready = estado === 'listo';
   const periodoFijado = useRef(false);
