@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Image, Platform, Pressable, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Image, Modal, Platform, Pressable, Text, TextInput, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { Badge, Btn, Card, Empty, Field, H, Row, Select, Sub, s as ui } from '../components/ui';
 import { useApp } from '../store/AppContext';
@@ -63,6 +63,8 @@ export default function Cargar() {
   const [cadenaManual, setCadenaManual] = useState(maestros.cadenas[0]);
   const [fechaManual, setFechaManual] = useState(hoy());
   const [visor, setVisor] = useState<Item | null>(null);
+  const [progreso, setProgreso] = useState<{ hechas: number; total: number; actual: string } | null>(null);
+  const [resumen, setResumen] = useState<Resumen | null>(null);
 
   const upd = (key: string, patch: Partial<Item>) => setItems((xs) => xs.map((x) => (x.key === key ? { ...x, ...patch } : x)));
   const updFila = (ik: string, fk: string, patch: Partial<Fila>) =>
@@ -222,7 +224,10 @@ export default function Cargar() {
     let fotosOk = 0, preciosOk = 0;
     let fallo: string | null = null;
     const guardadas = new Set<string>();
-    for (const it of guardables) {
+    const porCadena: Record<string, { fotos: number; precios: number }> = {};
+    const total = guardables.length;
+    for (const [i, it] of guardables.entries()) {
+      setProgreso({ hechas: i, total, actual: `${it.cadena} · ${it.filas.length} ${it.filas.length === 1 ? 'precio' : 'precios'}` });
       try {
         await guardarCarga(
           { cadena: it.cadena, fecha: it.fecha, nombre: it.archivo },
@@ -239,11 +244,13 @@ export default function Cargar() {
       if (it.origen === 'terreno' && it.ruta) await R.cerrarLecturaTerreno(it.ruta).catch(() => {}); // ya quedó guardada como foto normal
       guardadas.add(it.key);
       fotosOk++; preciosOk += it.filas.length;
+      const pc = (porCadena[it.cadena] ??= { fotos: 0, precios: 0 });
+      pc.fotos++; pc.precios += it.filas.length;
     }
     setItems((xs) => xs.filter((i) => !guardadas.has(i.key)));
     setGuardando(false);
-    if (fallo) aviso('Guardado incompleto', `${fotosOk} fotos y ${preciosOk} precios guardados. Se detuvo en ${fallo}. Las fotos pendientes siguen en pantalla para reintentar.`);
-    else aviso('Guardado', `${fotosOk} fotos y ${preciosOk} precios guardados.`);
+    setProgreso(null);
+    setResumen({ fotos: fotosOk, precios: preciosOk, total, porCadena, fallo, pendientes: items.length - guardadas.size });
   };
 
   return (
@@ -403,11 +410,25 @@ export default function Cargar() {
           </Text>
           <Btn label={guardando ? 'Guardando…' : 'Guardar todo'} onPress={guardar} disabled={!totalFilas || guardando} />
         </Row>
+        {progreso && (
+          <View style={{ marginTop: 14 }}>
+            <Row style={{ justifyContent: 'space-between' }}>
+              <Text style={{ color: C.ink, fontWeight: '700' }}>Guardando foto {Math.min(progreso.hechas + 1, progreso.total)} de {progreso.total}</Text>
+              <Text style={{ color: C.brand, fontWeight: '800' }}>{Math.round((progreso.hechas / progreso.total) * 100)}%</Text>
+            </Row>
+            <View style={{ height: 12, borderRadius: 999, backgroundColor: C.brandSoft, overflow: 'hidden', marginTop: 6 }}>
+              <View style={{ height: '100%', width: `${Math.max(4, (progreso.hechas / progreso.total) * 100)}%`, backgroundColor: C.brand, borderRadius: 999 }} />
+            </View>
+            {progreso.actual ? <Text style={{ color: C.muted, fontSize: 12, marginTop: 4 }}>{progreso.actual}</Text> : null}
+            <Text style={{ color: C.muted, fontSize: 12, marginTop: 2 }}>No cierres ni recargues la página hasta que termine.</Text>
+          </View>
+        )}
         <Text style={{ color: C.muted, fontSize: 12, marginTop: 8 }}>
           Las fotos sin precios no se guardan. Una foto ya importada no vuelve a aparecer en el próximo análisis.
         </Text>
       </Card>
       <VisorFoto uri={visor?.dataUri ?? null} titulo={visor ? `${visor.cadena} · ${visor.fecha}` : ''} onClose={() => setVisor(null)} />
+      <ResumenGuardado r={resumen} onClose={() => setResumen(null)} />
     </View>
   );
 }
@@ -507,5 +528,67 @@ function Terreno({ cadenas, leidas }: { cadenas: string[]; leidas: string[] }) {
         )}
       </View>
     </Card>
+  );
+}
+
+type Resumen = {
+  fotos: number; precios: number; total: number; pendientes: number; fallo: string | null;
+  porCadena: Record<string, { fotos: number; precios: number }>;
+};
+
+/** Resumen al terminar de guardar, con los colores de Los Granos. */
+function ResumenGuardado({ r, onClose }: { r: Resumen | null; onClose: () => void }) {
+  if (!r) return null;
+  const ok = !r.fallo;
+  const dato = (valor: number, etiqueta: string) => (
+    <View style={{ flex: 1, backgroundColor: C.brandSoft, borderRadius: 12, paddingVertical: 12, alignItems: 'center' }}>
+      <Text style={{ fontSize: 28, fontWeight: '800', color: C.brandDark }}>{valor}</Text>
+      <Text style={{ fontSize: 12, color: C.brandDark, fontWeight: '600' }}>{etiqueta}</Text>
+    </View>
+  );
+  return (
+    <Modal visible transparent animationType="fade" onRequestClose={onClose}>
+      <View style={ui.backdrop}>
+        <View style={{ backgroundColor: C.card, borderRadius: 18, width: '100%', maxWidth: 400, overflow: 'hidden' }}>
+          <View style={{ backgroundColor: ok ? C.brandDark : C.red, paddingVertical: 18, paddingHorizontal: 18, alignItems: 'center' }}>
+            <Text style={{ color: '#fff', fontWeight: '800', letterSpacing: 2, fontSize: 12 }}>
+              LOS GRANOS <Text style={{ color: C.accent }}>·</Text> COMPARADOR PVP
+            </Text>
+            <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: ok ? C.accent : '#fff', alignItems: 'center', justifyContent: 'center', marginTop: 12 }}>
+              <Text style={{ fontSize: 28, color: ok ? '#fff' : C.red, fontWeight: '900' }}>{ok ? '✓' : '!'}</Text>
+            </View>
+            <Text style={{ color: '#fff', fontSize: 20, fontWeight: '800', marginTop: 10 }}>{ok ? 'Carga guardada' : 'Carga incompleta'}</Text>
+          </View>
+          <View style={{ padding: 18 }}>
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              {dato(r.fotos, r.fotos === 1 ? 'foto guardada' : 'fotos guardadas')}
+              {dato(r.precios, r.precios === 1 ? 'precio guardado' : 'precios guardados')}
+            </View>
+            {Object.keys(r.porCadena).length > 0 && (
+              <View style={{ marginTop: 14 }}>
+                {Object.entries(r.porCadena).map(([cad, v]) => (
+                  <View key={cad} style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 6, borderTopWidth: 1, borderColor: C.line }}>
+                    <Text style={{ color: C.ink, fontWeight: '600' }}>{cad}</Text>
+                    <Text style={{ color: C.muted }}>{v.fotos} {v.fotos === 1 ? 'foto' : 'fotos'} · {v.precios} {v.precios === 1 ? 'precio' : 'precios'}</Text>
+                  </View>
+                ))}
+              </View>
+            )}
+            {r.fallo ? (
+              <Text style={{ color: C.red, marginTop: 12, fontSize: 13 }}>
+                Se detuvo en {r.fallo}. Las fotos que faltan siguen en pantalla para reintentar.
+              </Text>
+            ) : r.pendientes > 0 ? (
+              <Text style={{ color: C.muted, marginTop: 12, fontSize: 13 }}>
+                Quedan {r.pendientes} {r.pendientes === 1 ? 'foto' : 'fotos'} por revisar en pantalla.
+              </Text>
+            ) : null}
+            <Pressable onPress={onClose} style={{ backgroundColor: C.brand, borderRadius: 12, paddingVertical: 12, alignItems: 'center', marginTop: 16 }}>
+              <Text style={{ color: '#fff', fontWeight: '800', fontSize: 15 }}>Aceptar</Text>
+            </Pressable>
+          </View>
+        </View>
+      </View>
+    </Modal>
   );
 }
