@@ -284,13 +284,15 @@ export default function Cargar() {
                     <Text style={{ color: C.red, textAlign: 'center' }}>Imagen no encontrada{'\n'}{it.archivo}</Text>
                   </View>
                 )}
-                <View style={{ flex: 1, minWidth: 300 }}>
+                <View style={{ flex: 1, minWidth: 240 }}>
+                  <Row style={{ marginBottom: 6 }}>
+                        <Badge text={`${it.filas.length} ${it.filas.length === 1 ? 'precio leído' : 'precios leídos'}`} tone={it.filas.length ? 'good' : 'neutral'} />
+                        {porAprobar(it) ? <Badge text={`Falta tu ✓ en ${porAprobar(it)} ${porAprobar(it) === 1 ? 'fila' : 'filas'}`} tone="warn" /> : it.origen === 'terreno' && it.filas.length ? <Badge text="✓ Todo aprobado" tone="good" /> : null}
+                  </Row>
                   <Row style={{ marginBottom: 8, justifyContent: 'space-between', alignItems: 'flex-end' }}>
                     <Row style={{ alignItems: 'flex-end' }}>
                       <Select label="Cadena" value={it.cadena} options={maestros.cadenas} onChange={(v) => upd(it.key, { cadena: v })} style={{ minWidth: 160 }} compact />
                       <Field label="Fecha" value={it.fecha} onChangeText={(v) => upd(it.key, { fecha: v })} style={{ width: 120 }} />
-                      <Badge text={`${it.filas.length} ${it.filas.length === 1 ? 'precio leído' : 'precios leídos'}`} tone={it.filas.length ? 'good' : 'neutral'} />
-                      {porAprobar(it) ? <Badge text={`Falta tu ✓ en ${porAprobar(it)} ${porAprobar(it) === 1 ? 'fila' : 'filas'}`} tone="warn" /> : it.origen === 'terreno' && it.filas.length ? <Badge text="✓ Todo aprobado" tone="good" /> : null}
                     </Row>
                     <Row>
                       <Btn small kind="ghost" label="+ Fila" onPress={() => upd(it.key, { filas: [...it.filas, filaVacia()] })} />
