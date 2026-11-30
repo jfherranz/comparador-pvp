@@ -77,8 +77,10 @@ export function filtrar(precios: Precio[], cadena: string, periodo: string): Pre
 export const esAlerta = (c: Celda) => c.lg != null && c.minKg != null && c.minKg < c.lg;
 
 export function analizar(rows: Precio[], ordenProductos: string[], ordenCadenas: string[]): Analisis {
-  // cadena -> producto -> marca -> [$/kg]
-  const acc = new Map<string, Map<string, Map<string, number[]>>>();
+  // cadena -> producto -> marca -> precio vigente ($/kg de la foto más reciente).
+  // Las cadenas cambian precios una vez al mes y son iguales en todas sus salas: si hay dos precios en el período,
+  // vale el de la última foto (la diferencia suele ser un fleje sin actualizar). Empate de fecha: el último cargado.
+  const acc = new Map<string, Map<string, Map<string, { k: number; fecha: string }>>>();
   for (const p of rows) {
     const k = porKg(p);
     if (k == null) continue;
@@ -86,15 +88,15 @@ export function analizar(rows: Precio[], ordenProductos: string[], ordenCadenas:
     const byProd = acc.get(p.cadena)!;
     if (!byProd.has(p.producto)) byProd.set(p.producto, new Map());
     const byMarca = byProd.get(p.producto)!;
-    if (!byMarca.has(p.marca)) byMarca.set(p.marca, []);
-    byMarca.get(p.marca)!.push(k);
+    const prev = byMarca.get(p.marca);
+    if (!prev || p.fecha >= prev.fecha) byMarca.set(p.marca, { k, fecha: p.fecha });
   }
 
   const celdas: Celda[] = [];
   acc.forEach((byProd, cadena) => {
     byProd.forEach((byMarca, producto) => {
       const marcas: Record<string, number> = {};
-      byMarca.forEach((ks, marca) => (marcas[marca] = mean(ks)!));
+      byMarca.forEach((x, marca) => (marcas[marca] = x.k));
       const lg = marcas[LG] ?? null;
       const comp = mean(Object.entries(marcas).filter(([m]) => m !== LG).map(([, v]) => v));
       const indice = lg != null && comp != null ? lg / comp : null;

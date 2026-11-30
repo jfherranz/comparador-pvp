@@ -27,9 +27,12 @@ export function OrigenPrecio({ sel, filas, onClose }: {
   const [visor, setVisor] = useState<{ uri: string; titulo: string } | null>(null);
   if (!sel) return null;
 
-  const lista = filas
-    .filter((p) => p.producto === sel.producto && p.marca === sel.marca && porKg(p) != null)
-    .sort((a, b) => b.fecha.localeCompare(a.fecha));
+  // Mismo criterio que la tabla: por cadena vale el registro más reciente (empate de fecha: el último cargado).
+  const delProducto = filas.filter((p) => p.producto === sel.producto && p.marca === sel.marca && porKg(p) != null);
+  const ultimo = new Map<string, Precio>();
+  for (const p of delProducto) { const u = ultimo.get(p.cadena); if (!u || p.fecha >= u.fecha) ultimo.set(p.cadena, p); }
+  const lista = [...ultimo.values()].sort((a, b) => b.fecha.localeCompare(a.fecha));
+  const anteriores = delProducto.length - lista.length;
   const fotoDe = (id: string | null) => (id ? fotos.find((f) => f.id === id) : undefined);
 
   const ampliar = async (p: Precio) => {
@@ -55,7 +58,7 @@ export function OrigenPrecio({ sel, filas, onClose }: {
             {sel.marca} · {clp(sel.valor)}/kg
           </Text>
           <Text style={{ color: C.muted, fontSize: 12, marginBottom: 10 }}>
-            {lista.length === 1 ? 'Dato tomado de este registro:' : `Promedio de ${lista.length} registros:`}
+            Precio vigente: última foto del período{anteriores ? ` (hay ${anteriores} ${anteriores === 1 ? 'registro anterior' : 'registros anteriores'} de este mes que no se usan)` : ''}.
           </Text>
           <ScrollView style={{ flexGrow: 0 }}>
             {lista.map((p) => {

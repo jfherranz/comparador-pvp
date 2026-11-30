@@ -88,7 +88,7 @@ export default function Comparador() {
     <View>
       <H>Comparador</H>
       <Sub>
-        $/kg por producto y marca · {!cadena ? 'sin cadena elegida' : `solo precios de ${cadena} (sin promediar con otras cadenas)`} ·{' '}
+        $/kg por producto y marca · {!cadena ? 'sin cadena elegida' : `solo ${cadena}, precio de la última foto de cada producto`} ·{' '}
         {periodoLabel(periodo)}
       </Sub>
       <Card
