@@ -107,7 +107,7 @@ export function OrigenPrecio({ sel, filas, onClose }: {
                     {dato('Marca', p.marca)}
                     {dato('Fecha de la foto', fecha(p.fecha))}
                     {dato('PVP normal', clp(p.pvpNormal))}
-                    {p.pvpOferta ? dato('Oferta / mayor', clp(p.pvpOferta)) : null}
+                    {p.pvpOferta ? dato('Oferta', clp(p.pvpOferta)) : null}
                     {dato('Formato', formato(p.formato))}
                     <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 3, gap: 8 }}>
                       <Text style={{ color: C.muted, fontSize: 13 }}>Variación precio normal</Text>
