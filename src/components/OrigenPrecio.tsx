@@ -7,7 +7,7 @@ import { VisorFoto } from './VisorFoto';
 import { useApp } from '../store/AppContext';
 import { loadFoto } from '../store/storage';
 import { REMOTO, urlFoto } from '../store/remoto';
-import { clp, LG, porKg } from '../logic/calc';
+import { clp, efectivo, LG, porKg } from '../logic/calc';
 import { C } from '../theme';
 import { Precio } from '../types';
 
@@ -23,7 +23,7 @@ export function OrigenPrecio({ sel, filas, onClose }: {
   filas: Precio[];
   onClose: () => void;
 }) {
-  const { fotos } = useApp();
+  const { fotos, precios } = useApp();
   const [visor, setVisor] = useState<{ uri: string; titulo: string } | null>(null);
   if (!sel) return null;
 
@@ -33,6 +33,30 @@ export function OrigenPrecio({ sel, filas, onClose }: {
   for (const p of delProducto) { const u = ultimo.get(p.cadena); if (!u || p.fecha >= u.fecha) ultimo.set(p.cadena, p); }
   const lista = [...ultimo.values()].sort((a, b) => b.fecha.localeCompare(a.fecha));
   const anteriores = delProducto.length - lista.length;
+  /** Se compara el precio normal (el de catálogo); si el fleje solo trae oferta, se usa esa. */
+  const base = (p: Precio) => p.pvpNormal ?? efectivo(p);
+  /** Precio anterior de la misma cadena, producto y marca (la foto más reciente antes de esta fecha, de cualquier mes). */
+  const anterior = (p: Precio) => {
+    let a: Precio | undefined;
+    for (const q of precios) {
+      if (q.cadena !== p.cadena || q.producto !== p.producto || q.marca !== p.marca || q.fecha >= p.fecha || base(q) == null) continue;
+      if (!a || q.fecha >= a.fecha) a = q;
+    }
+    return a;
+  };
+  const variacion = (p: Precio) => {
+    const a = anterior(p);
+    const hoy = base(p);
+    if (!a || hoy == null) return <Text style={{ color: C.muted, fontSize: 13, fontWeight: '600' }}>Sin precio anterior</Text>;
+    const dif = hoy - base(a)!;
+    const cuando = fecha(a.fecha);
+    if (dif === 0) return <Text style={{ color: C.muted, fontSize: 13, fontWeight: '700' }}>= Sin cambio vs {cuando}</Text>;
+    return (
+      <Text style={{ color: dif > 0 ? C.red : C.green, fontSize: 13, fontWeight: '800' }}>
+        {dif > 0 ? '▲' : '▼'} {clp(Math.abs(dif))} vs {cuando} ({clp(base(a))})
+      </Text>
+    );
+  };
   const fotoDe = (id: string | null) => (id ? fotos.find((f) => f.id === id) : undefined);
 
   const ampliar = async (p: Precio) => {
@@ -86,6 +110,10 @@ export function OrigenPrecio({ sel, filas, onClose }: {
                     {p.pvpOferta ? dato('Oferta / mayor', clp(p.pvpOferta)) : null}
                     {dato('Formato', `${p.formato} g`)}
                     {dato('$/kg', clp(porKg(p)), true)}
+                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 3, gap: 8 }}>
+                      <Text style={{ color: C.muted, fontSize: 13 }}>Variación precio normal</Text>
+                      <View style={{ flexShrink: 1 }}>{variacion(p)}</View>
+                    </View>
                     {p.obs ? <Text style={{ color: C.muted, fontSize: 12, marginTop: 4 }} numberOfLines={3}>{p.obs}</Text> : null}
                   </View>
                 </View>

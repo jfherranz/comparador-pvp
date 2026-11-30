@@ -29,6 +29,33 @@ type Item = {
 };
 const porAprobar = (it: Item) => it.filas.filter((f) => f.ok === false).length;
 
+// ---- Orden por tipo de producto (Arroz, Porotos, Lentejas…) según el orden de la lista de productos ----
+const tipoDe = (prod: string) => sinTilde(prod.split(' ')[0] ?? '').replace(/s$/, '');
+const NOMBRE_TIPO: Record<string, string> = {
+  arroz: 'Arroz', poroto: 'Porotos', lenteja: 'Lentejas', garbanzo: 'Garbanzos', arveja: 'Arvejas', avena: 'Avena', maiz: 'Maíz', quinoa: 'Quinoa',
+};
+/** [posición del tipo, posición del producto] del producto "más arriba" de la foto; fotos sin producto reconocido van al final. */
+function claveTipo(it: Item, productos: string[]): [number, number] {
+  const tipos: string[] = [];
+  for (const p of productos) { const t = tipoDe(p); if (!tipos.includes(t)) tipos.push(t); }
+  const ks = it.filas.filter((f) => f.producto).map((f): [number, number] => [tipos.indexOf(tipoDe(f.producto)), productos.indexOf(f.producto)]);
+  if (!ks.length) return [999, 9999];
+  return ks.sort((a, b) => a[0] - b[0] || a[1] - b[1])[0];
+}
+function ordenarPorTipo(xs: Item[], productos: string[]): Item[] {
+  return [...xs].sort((a, b) => {
+    const ka = claveTipo(a, productos), kb = claveTipo(b, productos);
+    return ka[0] - kb[0] || ka[1] - kb[1] || a.fecha.localeCompare(b.fecha);
+  });
+}
+function nombreTipo(it: Item, productos: string[]): string {
+  const [t] = claveTipo(it, productos);
+  if (t === 999) return 'Sin producto reconocido';
+  const prod = it.filas.map((f) => f.producto).filter(Boolean).sort((a, b) => productos.indexOf(a) - productos.indexOf(b))[0];
+  const k = tipoDe(prod);
+  return NOMBRE_TIPO[k] ?? prod.split(' ')[0];
+}
+
 const num = (s: string) => {
   const n = Number(s.replace(/[.$\s]/g, '').replace(',', '.'));
   return s.trim() && !isNaN(n) && n > 0 ? n : null;
@@ -101,7 +128,7 @@ export default function Cargar() {
         })),
       });
     }
-    setItems((xs) => [...xs.filter((x) => x.origen === 'manual'), ...nuevos]);
+    setItems((xs) => [...xs.filter((x) => x.origen === 'manual'), ...ordenarPorTipo(nuevos, maestros.productos)]);
     setInfo(
       `${a.nombre}: ${a.data.fotos.length} fotos analizadas · ${nuevos.length} por revisar` +
       (saltadas ? ` · ${saltadas} ya importadas antes` : '') + (sinImagen ? ` · ${sinImagen} sin imagen encontrada` : ''),
@@ -157,7 +184,7 @@ export default function Cargar() {
           })),
         });
       }
-      setItems((xs) => [...nuevos, ...xs.filter((x) => x.origen !== 'terreno')]);
+      setItems((xs) => [...ordenarPorTipo(nuevos, maestros.productos), ...xs.filter((x) => x.origen !== 'terreno')]);
     } catch (e: any) {
       aviso('No pude leer las lecturas de terreno', e?.message ?? String(e));
     }
@@ -336,8 +363,20 @@ export default function Cargar() {
         {!items.length && <Empty text="Aún no hay fotos por revisar." />}
         {items.map((it, idx) => {
           const eItem = errorItem(it, maestros.cadenas);
+          const tipo = nombreTipo(it, maestros.productos);
+          const nuevoTipo = idx === 0 || nombreTipo(items[idx - 1], maestros.productos) !== tipo;
           return (
             <View key={it.key} style={{ borderTopWidth: idx ? 1 : 0, borderColor: C.line, paddingVertical: 14 }}>
+              {nuevoTipo && (
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 10, marginTop: idx ? 6 : 0 }}>
+                  <View style={{ backgroundColor: C.brand, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 4 }}>
+                    <Text style={{ color: '#fff', fontWeight: '800', fontSize: 13 }}>{tipo}</Text>
+                  </View>
+                  <Text style={{ color: C.muted, fontSize: 12 }}>
+                    {items.filter((x) => nombreTipo(x, maestros.productos) === tipo).length} fotos
+                  </Text>
+                </View>
+              )}
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14 }}>
                 {it.dataUri ? (
                   <Pressable onPress={() => setVisor(it)}>
