@@ -15,6 +15,8 @@ import { VisorFoto } from '../components/VisorFoto';
 type Fila = {
   key: string; producto: string; marca: string; formato: string; normal: string; oferta: string; obs: string;
   confianza?: 'alta' | 'media' | 'baja';
+  /** Marca tal como la leyó el análisis cuando no calza con la lista de marcas. */
+  marcaLeida?: string;
   /** Solo en lecturas de terreno: false hasta que el editor da el visto bueno. */
   ok?: boolean;
 };
@@ -50,7 +52,7 @@ function errorItem(it: Item, cadenas: string[]): string | null {
 }
 
 export default function Cargar() {
-  const { rol, maestros, fotos, guardarCarga } = useApp();
+  const { rol, maestros, fotos, guardarCarga, addMaestro } = useApp();
   const [items, setItems] = useState<Item[]>([]);
   const [archivos, setArchivos] = useState<ArchivoCarpeta[] | null>(null);
   const [analisis, setAnalisis] = useState<{ nombre: string; data: AnalisisMensual }[]>([]);
@@ -86,6 +88,7 @@ export default function Cargar() {
           key: uid(),
           producto: alMaestro(p.producto, maestros.productos),
           marca: alMaestro(p.marca, maestros.marcas),
+          marcaLeida: p.marca && !alMaestro(p.marca, maestros.marcas) ? p.marca : undefined,
           formato: p.formato ? String(p.formato) : '',
           normal: p.pvpNormal ? String(p.pvpNormal) : '',
           oferta: p.pvpOferta ? String(p.pvpOferta) : '',
@@ -140,6 +143,7 @@ export default function Cargar() {
             key: uid(),
             producto: alMaestro(p.producto, maestros.productos),
             marca: alMaestro(p.marca, maestros.marcas),
+            marcaLeida: p.marca && !alMaestro(p.marca, maestros.marcas) ? p.marca : undefined,
             formato: p.formato ? String(p.formato) : '',
             normal: p.pvpNormal ? String(p.pvpNormal) : '',
             oferta: p.pvpOferta ? String(p.pvpOferta) : '',
@@ -162,6 +166,23 @@ export default function Cargar() {
       setLecturas((n) => (n ? n - 1 : n));
     }
     setItems((xs) => xs.filter((x) => x.key !== it.key));
+  };
+
+  // ---- Marca nueva (solo editor: esta pantalla ya es solo para el editor) ----
+  const [nuevaMarca, setNuevaMarca] = useState<{ fila: string; texto: string } | null>(null);
+  /** Crea la marca (si no existe) y la asigna a la fila y a todas las filas sin marca que leyeron ese mismo nombre. */
+  const agregarMarca = (nombre: string, filaKey: string) => {
+    const n = nombre.trim().replace(/\s+/g, ' ');
+    if (!n) return;
+    const existente = maestros.marcas.find((m) => sinTilde(m) === sinTilde(n));
+    const final = existente ?? n;
+    if (!existente) addMaestro('marcas', final);
+    setItems((xs) => xs.map((it) => ({
+      ...it,
+      filas: it.filas.map((f) =>
+        f.key === filaKey || (!f.marca && f.marcaLeida && sinTilde(f.marcaLeida) === sinTilde(final)) ? { ...f, marca: final } : f),
+    })));
+    setNuevaMarca(null);
   };
 
   if (rol !== 'admin') return <Card><Empty text="Solo el editor puede cargar fotos." /></Card>;
@@ -320,6 +341,28 @@ export default function Cargar() {
                           <Field label="PVP normal" value={f.normal} onChangeText={(v) => updFila(it.key, f.key, { normal: v })} numeric style={{ width: 95 }} />
                           <Field label="Oferta / mayor" value={f.oferta} onChangeText={(v) => updFila(it.key, f.key, { oferta: v })} numeric style={{ width: 105 }} />
                         </Row>
+                        {nuevaMarca?.fila === f.key ? (
+                          <Row style={{ marginTop: 6, alignItems: 'center' }}>
+                            <TextInput
+                              autoFocus value={nuevaMarca.texto} placeholder="Nombre de la marca nueva"
+                              onChangeText={(v) => setNuevaMarca({ fila: f.key, texto: v })}
+                              onSubmitEditing={() => agregarMarca(nuevaMarca.texto, f.key)}
+                              style={[ui.input, { flexGrow: 1, minWidth: 180, marginBottom: 0 }]}
+                            />
+                            <Btn small label="Agregar" disabled={!nuevaMarca.texto.trim()} onPress={() => agregarMarca(nuevaMarca.texto, f.key)} />
+                            <Btn small kind="ghost" label="Cancelar" onPress={() => setNuevaMarca(null)} />
+                          </Row>
+                        ) : !f.marca ? (
+                          <Row style={{ marginTop: 6, alignItems: 'center' }}>
+                            {f.marcaLeida ? (
+                              <>
+                                <Text style={{ fontSize: 13, color: C.ink, flexShrink: 1 }}>La foto dice «{f.marcaLeida}», que no está en tus marcas.</Text>
+                                <Btn small label={`+ Agregar «${f.marcaLeida}»`} onPress={() => agregarMarca(f.marcaLeida!, f.key)} />
+                              </>
+                            ) : null}
+                            <Btn small kind="ghost" label="+ Otra marca nueva" onPress={() => setNuevaMarca({ fila: f.key, texto: '' })} />
+                          </Row>
+                        ) : null}
                         <Row style={{ marginTop: 6, alignItems: 'center' }}>
                           <TextInput value={f.obs} onChangeText={(v) => updFila(it.key, f.key, { obs: v })} placeholder="Observación / texto del fleje" style={[ui.input, { flexGrow: 1, minWidth: 220, marginBottom: 0 }]} />
                           <Text style={{ fontSize: 12, color: C.muted }}>Efectivo {clp(efectivo(prev))} · {clp(porKg(prev))}/kg</Text>
