@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { GestureResponderEvent, Platform, Pressable, Text, useWindowDimensions, View } from 'react-native';
+import { GestureResponderEvent, Platform, Text, useWindowDimensions, View } from 'react-native';
 import { Badge, Card, Empty, H, Row, Sub, Table } from '../components/ui';
 import { useApp } from '../store/AppContext';
 import { useAnalisis } from '../store/useAnalisis';
@@ -7,8 +7,7 @@ import { clp, LG, pct, periodoLabel } from '../logic/calc';
 import { C } from '../theme';
 import { TODAS } from '../types';
 
-// Tamaño de la tabla en el teléfono (se recuerda en este navegador).
-const TAMANOS = [{ k: 1, label: 'Normal' }, { k: 0.85, label: 'Chica' }, { k: 0.72, label: 'Mini' }];
+// Tamaño de la tabla en el teléfono: se cambia pellizcando con dos dedos (se recuerda en este navegador).
 const CLAVE_TAMANO = 'comparador.tamano';
 const MIN_T = 0.55, MAX_T = 1.3;
 const distancia = (t: any[]) => Math.hypot(t[0].pageX - t[1].pageX, t[0].pageY - t[1].pageY);
@@ -24,16 +23,35 @@ export default function Comparador() {
   const k = telefono ? tamano : 1;
   const elegirTamano = (v: number) => { v = Math.round(Math.max(MIN_T, Math.min(MAX_T, v)) * 100) / 100; setTamano(v); try { if (Platform.OS === 'web') window.localStorage.setItem(CLAVE_TAMANO, String(v)); } catch {} };
   // Pellizcar la tabla con dos dedos la agranda o achica (solo teléfono).
-  const pinza = useRef<{ d: number; t0: number } | null>(null);
+  // Mientras se mueven los dedos solo se escala la imagen de la tabla (rápido y fluido);
+  // al soltar se vuelve a dibujar con el tamaño nuevo, nítida.
+  const caja = useRef<any>(null);
+  const pinza = useRef<{ d: number; t0: number; f: number; raf: number } | null>(null);
+  const escalarVista = (f: number) => {
+    const n = caja.current;
+    if (!n) return;
+    if (Platform.OS === 'web') { n.style.transformOrigin = 'top left'; n.style.transform = f === 1 ? '' : `scale(${f})`; }
+    else n.setNativeProps?.({ style: { transform: [{ scale: f }] } });
+  };
   const tocar = (e: GestureResponderEvent) => {
     const t = e.nativeEvent.touches as any[];
-    if (t.length >= 2) pinza.current = { d: distancia(t), t0: tamano };
+    if (t.length >= 2) pinza.current = { d: distancia(t), t0: tamano, f: 1, raf: 0 };
   };
   const mover = (e: GestureResponderEvent) => {
     const t = e.nativeEvent.touches as any[];
-    if (t.length >= 2 && pinza.current) elegirTamano(pinza.current.t0 * (distancia(t) / pinza.current.d));
+    const p = pinza.current;
+    if (t.length < 2 || !p) return;
+    p.f = Math.max(MIN_T / p.t0, Math.min(MAX_T / p.t0, distancia(t) / p.d));
+    if (!p.raf) p.raf = requestAnimationFrame(() => { p.raf = 0; escalarVista(p.f); });
   };
-  const soltar = (e: GestureResponderEvent) => { if ((e.nativeEvent.touches as any[]).length < 2) pinza.current = null; };
+  const soltar = (e: GestureResponderEvent) => {
+    const p = pinza.current;
+    if (!p || (e.nativeEvent.touches as any[]).length >= 2) return;
+    if (p.raf) cancelAnimationFrame(p.raf);
+    pinza.current = null;
+    escalarVista(1);
+    if (Math.abs(p.f - 1) > 0.02) elegirTamano(p.t0 * p.f);
+  };
 
   const cols = [
     { key: 'prod', label: 'Producto', w: telefono ? Math.round(134 * k) : 220 },
@@ -77,23 +95,15 @@ export default function Comparador() {
         title={`${a.porProducto.length} productos · ${a.marcas.length} marcas`}
       >
         {telefono && rows.length > 0 && (
-          <Row style={{ marginBottom: 10 }}>
-            <Text style={{ fontSize: 12, color: C.muted, fontWeight: '600' }}>Tamaño de la tabla</Text>
-            <View style={{ flexDirection: 'row', borderWidth: 1, borderColor: C.line, borderRadius: 999, overflow: 'hidden' }}>
-              {TAMANOS.map((t) => (
-                <Pressable key={t.k} onPress={() => elegirTamano(t.k)} style={{ paddingHorizontal: 14, paddingVertical: 6, backgroundColor: Math.abs(tamano - t.k) < 0.005 ? C.brand : '#fff' }}>
-                  <Text style={{ fontSize: 13, fontWeight: '700', color: Math.abs(tamano - t.k) < 0.005 ? '#fff' : C.ink }}>{t.label}</Text>
-                </Pressable>
-              ))}
-            </View>
-            <Text style={{ fontSize: 12, color: C.muted }}>{Math.round(tamano * 100)}% · o pellizca la tabla</Text>
-          </Row>
+          <Text style={{ fontSize: 12, color: C.muted, marginBottom: 8 }}>Pellizca la tabla con dos dedos para achicarla o agrandarla.</Text>
         )}
         {rows.length ? (
           <View
+            ref={caja}
             onTouchStart={telefono ? tocar : undefined}
             onTouchMove={telefono ? mover : undefined}
             onTouchEnd={telefono ? soltar : undefined}
+            onTouchCancel={telefono ? soltar : undefined}
             // Con dos dedos achica la tabla en vez de hacer zoom a toda la página; con uno sigue deslizando.
             style={telefono && Platform.OS === 'web' ? ({ touchAction: 'pan-x pan-y' } as any) : undefined}
           >
