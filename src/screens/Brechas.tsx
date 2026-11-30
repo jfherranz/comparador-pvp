@@ -30,7 +30,7 @@ export default function Brechas() {
   return (
     <View>
       <H>Brechas</H>
-      <Sub>Diferencia de $/kg de cada marca vs Los Granos en la misma cadena y producto · {cadena === TODAS ? 'todas las cadenas' : `solo ${cadena}`} · {periodoLabel(periodo)}</Sub>
+      <Sub>Diferencia de $/kg de cada marca vs Los Granos en la misma cadena y producto · {!cadena ? 'sin cadena elegida' : `solo ${cadena}`} · {periodoLabel(periodo)}</Sub>
       <Card>
         <Row style={{ marginBottom: 12, alignItems: 'flex-end' }}>
           <Select label="Marca" value={marca} options={[TODAS, ...marcasComp]} onChange={setMarca} style={{ minWidth: 180 }} />

@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Modal, Pressable, ScrollView, StyleProp, StyleSheet, Text, TextInput, TextStyle, View, ViewStyle,
 } from 'react-native';
@@ -112,7 +112,7 @@ export function Field({ label, value, onChangeText, numeric, placeholder, style,
   );
 }
 
-export function Kpi({ label, value, sub, tone }: { label: string; value: string; sub?: string; tone?: 'good' | 'bad' }) {
+export function Kpi({ label, value, sub, tone }: { label: string; value: React.ReactNode; sub?: string; tone?: 'good' | 'bad' }) {
   const color = tone === 'good' ? C.green : tone === 'bad' ? C.red : C.ink;
   return (
     <View style={s.kpi}>
@@ -315,3 +315,26 @@ export const s = StyleSheet.create({
   td: { paddingVertical: 8, paddingHorizontal: 8, justifyContent: 'center' },
   tdText: { fontSize: 13, color: C.ink },
 });
+
+/** Número que sube o baja rápido hasta su nuevo valor cuando cambia (ej. al cambiar de cadena). */
+export function NumeroAnimado({ valor, formato, ms = 650 }: { valor: number; formato: (n: number) => string; ms?: number }) {
+  const [v, setV] = useState(valor);
+  const actual = useRef(valor);
+  useEffect(() => {
+    const ini = actual.current;
+    const fin = valor;
+    if (ini === fin) return;
+    const t0 = Date.now();
+    let raf = 0;
+    const paso = () => {
+      const p = Math.min(1, (Date.now() - t0) / ms);
+      const x = ini + (fin - ini) * (1 - Math.pow(1 - p, 3)); // arranca rápido y frena al llegar
+      actual.current = x;
+      setV(x);
+      if (p < 1) raf = requestAnimationFrame(paso);
+    };
+    raf = requestAnimationFrame(paso);
+    return () => cancelAnimationFrame(raf);
+  }, [valor, ms]);
+  return <>{formato(v)}</>;
+}

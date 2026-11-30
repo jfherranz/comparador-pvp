@@ -75,7 +75,7 @@ export default function Ficha() {
       </Row>
 
       {!filas.length ? (
-        <Card><Empty text={`Sin precios de ${cadena} en ${periodoLabel(periodo)}.`} /></Card>
+        <Card><Empty text={cadena ? `Sin precios de ${cadena} en ${periodoLabel(periodo)}.` : 'Sin cadena elegida.'} /></Card>
       ) : (
         <>
           <Row style={{ marginBottom: 14, alignItems: 'stretch' }}>

@@ -6,7 +6,7 @@ import { clp, efectivo, filtrar, periodoLabel, porKg } from '../logic/calc';
 import { aviso, confirmar } from '../logic/util';
 import { descargarExcelRegistro } from '../export/excel';
 import { C } from '../theme';
-import { Maestros, Precio, TODAS } from '../types';
+import { Maestros, Precio } from '../types';
 
 const num = (s: string) => {
   const n = Number(s.replace(/[.$\s]/g, '').replace(',', '.'));
@@ -91,7 +91,7 @@ function Precios() {
         </Text>
       </Card>
 
-      <Card title={`Precios · ${cadena === TODAS ? 'todas las cadenas' : cadena} · ${periodoLabel(periodo)}`}>
+      <Card title={`Precios · ${!cadena ? 'sin cadena elegida' : cadena} · ${periodoLabel(periodo)}`}>
         <TextInput
           value={q}
           onChangeText={(t) => { setQ(t); setPagina(0); }}

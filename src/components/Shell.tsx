@@ -73,16 +73,13 @@ export function Shell({ screen, setScreen, children }: {
   const { rol, setRol, cadena, setCadena, periodo, setPeriodo, periodos, maestros, remoto, usuario } = useApp();
   const [cuenta, setCuenta] = useState(false);
   const visibles = SCREENS.filter((x) => !x.soloAdmin || rol === 'admin');
-  // Sin cadena elegida no se muestra información (Cargar fotos no depende de la cadena de arriba).
-  const contenido = !cadena && screen !== 'cargar' ? (
-    <View style={{ alignItems: 'center', paddingVertical: 60, paddingHorizontal: 20 }}>
-      <Text style={{ fontSize: 40, color: C.accent }}>▲</Text>
-      <Text style={{ fontSize: 18, fontWeight: '800', color: C.ink, marginTop: 8, textAlign: 'center' }}>Selecciona una cadena</Text>
-      <Text style={{ color: C.muted, marginTop: 6, textAlign: 'center', maxWidth: 360 }}>
-        Elige la cadena en el selector de arriba para ver sus precios, comparaciones y fotos.
-      </Text>
+  // Sin cadena elegida: las pantallas se ven vacías / en cero y una franja delgada bajo las pestañas pide elegir una.
+  const franja = !cadena && screen !== 'cargar' ? (
+    <View style={st.franja}>
+      <Text style={st.franjaTxt} numberOfLines={1}>▲ Selecciona una cadena arriba para ver la información</Text>
     </View>
-  ) : children;
+  ) : null;
+  const contenido = children;
 
   const filtros = (
     <View style={st.filters}>
@@ -143,6 +140,7 @@ export function Shell({ screen, setScreen, children }: {
         </View>
         <View style={{ flex: 1 }}>
           <View style={st.header}>{filtros}</View>
+          {franja}
           <ScrollView contentContainerStyle={st.content}>{contenido}</ScrollView>
         </View>
       </View>
@@ -158,12 +156,15 @@ export function Shell({ screen, setScreen, children }: {
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={st.tabs} contentContainerStyle={{ paddingHorizontal: 8 }}>
         {nav}
       </ScrollView>
+      {franja}
       <ScrollView contentContainerStyle={[st.content, { padding: 14 }]}>{contenido}</ScrollView>
     </View>
   );
 }
 
 const st = StyleSheet.create({
+  franja: { backgroundColor: '#FFE9B3', paddingVertical: 6, paddingHorizontal: 14, borderBottomWidth: 1, borderColor: '#F2D27A' },
+  franjaTxt: { color: '#6B4A00', fontSize: 12.5, fontWeight: '700' },
   sidebar: { width: 220, backgroundColor: C.brandDark, paddingTop: 8 },
   brandTop: { color: C.accent, fontWeight: '800', fontSize: 13, letterSpacing: 1, textTransform: 'uppercase' },
   brandApp: { color: '#fff', fontWeight: '800', fontSize: 18 },

@@ -5,7 +5,6 @@ import { useApp } from '../store/AppContext';
 import { useAnalisis } from '../store/useAnalisis';
 import { Celda, clp, LG, pct, periodoLabel, signedPct } from '../logic/calc';
 import { C, colorIndice } from '../theme';
-import { TODAS } from '../types';
 
 /** Nombre corto para el encabezado de columna */
 const corto = (p: string) =>
@@ -26,7 +25,7 @@ export default function Mapa() {
   return (
     <View>
       <H>Mapa de calor</H>
-      <Sub>Índice LG por cadena y producto · {cadena === TODAS ? 'todas las cadenas' : `solo ${cadena}`} · {periodoLabel(periodo)}. Toca una celda para ver el detalle por marca.</Sub>
+      <Sub>Índice LG por cadena y producto · {!cadena ? 'sin cadena elegida' : `solo ${cadena}`} · {periodoLabel(periodo)}. Toca una celda para ver el detalle por marca.</Sub>
       <Card
         right={
           <Row>

@@ -5,7 +5,6 @@ import { useApp } from '../store/AppContext';
 import { useAnalisis } from '../store/useAnalisis';
 import { clp, LG, pct, periodoLabel } from '../logic/calc';
 import { C } from '../theme';
-import { TODAS } from '../types';
 import { OrigenPrecio } from '../components/OrigenPrecio';
 
 // Tamaño de la tabla en el teléfono: se cambia pellizcando con dos dedos (se recuerda en este navegador).
@@ -61,7 +60,7 @@ export default function Comparador() {
   const cols = [
     { key: 'prod', label: 'Producto', w: telefono ? Math.round(134 * k) : 220 },
     ...a.marcas.map((m) => ({ key: 'm:' + m, label: m, w: telefono ? Math.round(80 * k) : m === LG ? 96 : 88, align: 'right' as const })),
-    { key: 'comp', label: cadena === TODAS ? 'Prom. comp.' : `Prom. comp. ${cadena}`, w: Math.round(92 * k), align: 'right' as const },
+    { key: 'comp', label: !cadena ? 'Prom. comp.' : `Prom. comp. ${cadena}`, w: Math.round(92 * k), align: 'right' as const },
     { key: 'idx', label: 'Índice LG', w: Math.round(90 * k), align: 'right' as const },
   ];
 
@@ -89,7 +88,7 @@ export default function Comparador() {
     <View>
       <H>Comparador</H>
       <Sub>
-        $/kg por producto y marca · {cadena === TODAS ? 'promedio de todas las cadenas' : `solo precios de ${cadena} (sin promediar con otras cadenas)`} ·{' '}
+        $/kg por producto y marca · {!cadena ? 'sin cadena elegida' : `solo precios de ${cadena} (sin promediar con otras cadenas)`} ·{' '}
         {periodoLabel(periodo)}
       </Sub>
       <Card
@@ -117,7 +116,7 @@ export default function Comparador() {
             <Table cols={cols} rows={rows} fijas={a.marcas[0] === LG ? 2 : 1} escala={k} maxHeight={altoTabla} />
           </View>
         ) : <Empty text="Sin datos para estos filtros." />}
-        {cadena === TODAS && rows.length > 0 && (
+        {!cadena && rows.length > 0 && (
           <Text style={{ color: C.muted, fontSize: 12, marginTop: 10 }}>
             Con "Todas", cada $/kg es el promedio entre cadenas y el índice LG es el promedio de los índices de cada cadena
             (solo donde Los Granos y la competencia están en la misma cadena).

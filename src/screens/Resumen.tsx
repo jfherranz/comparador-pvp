@@ -1,11 +1,13 @@
 import React, { useMemo } from 'react';
 import { Text, View } from 'react-native';
-import { Badge, Card, Empty, H, Kpi, Row, Sub, Table } from '../components/ui';
+import { Badge, Card, Empty, H, Kpi, NumeroAnimado, Row, Sub, Table } from '../components/ui';
 import { useApp } from '../store/AppContext';
 import { useAnalisis } from '../store/useAnalisis';
 import { analizar, clp, filtrar, pct, periodoDe, periodoLabel, signedPct } from '../logic/calc';
 import { C, colorIndice } from '../theme';
 import { TODAS } from '../types';
+
+const entero = (n: number) => String(Math.round(n));
 
 export default function Resumen() {
   const { periodo, cadena, periodos, precios, fotos, maestros } = useApp();
@@ -31,20 +33,20 @@ export default function Resumen() {
     <View>
       <H>Resumen</H>
       <Sub>
-        {cadena === TODAS ? 'Todas las cadenas' : `Solo ${cadena}`} · {periodoLabel(periodo)}. Índice LG = $/kg Los Granos ÷ promedio $/kg de la
-        competencia{cadena === TODAS ? '' : ` en ${cadena}`} (sobre 100 % = Los Granos más caro).
+        {!cadena ? 'Sin cadena elegida' : `Solo ${cadena}`} · {periodoLabel(periodo)}. Índice LG = $/kg Los Granos ÷ promedio $/kg de la
+        competencia{!cadena ? '' : ` en ${cadena}`} (sobre 100 % = Los Granos más caro).
       </Sub>
 
       <Row style={{ marginBottom: 14, alignItems: 'stretch' }}>
         <Kpi
-          label={cadena === TODAS ? 'Índice LG promedio' : `Índice LG ${cadena}`}
-          value={pct(a.indiceGlobal)}
+          label={!cadena ? 'Índice LG' : `Índice LG ${cadena}`}
+          value={cadena && a.indiceGlobal == null ? '–' : <NumeroAnimado valor={a.indiceGlobal ?? 0} formato={(n) => pct(n)} />}
           tone={a.indiceGlobal == null ? undefined : a.indiceGlobal > 1 ? 'bad' : 'good'}
           sub={delta != null ? `${delta > 0 ? '▲' : '▼'} ${Math.abs(delta * 100).toFixed(1).replace('.', ',')} pts vs ${periodoLabel(anterior!.periodo)}` : 'Sin mes anterior para comparar'}
         />
-        <Kpi label="Alertas (marca más barata que LG)" value={String(a.alertas.length)} tone={a.alertas.length ? 'bad' : 'good'} sub={`de ${comparados} producto-cadena comparados`} />
-        <Kpi label="Precios registrados" value={String(a.rows.length)} sub={`${a.porCadena.length} cadenas · ${a.porProducto.length} productos`} />
-        <Kpi label="Fotos del período" value={String(fotosPer)} sub={a.rows.filter((r) => !r.fotoId).length ? `${a.rows.filter((r) => !r.fotoId).length} precios sin foto (datos de partida)` : undefined} />
+        <Kpi label="Alertas (marca más barata que LG)" value={<NumeroAnimado valor={a.alertas.length} formato={entero} />} tone={!cadena ? undefined : a.alertas.length ? 'bad' : 'good'} sub={`de ${comparados} producto-cadena comparados`} />
+        <Kpi label="Precios registrados" value={<NumeroAnimado valor={a.rows.length} formato={entero} />} sub={`${a.porCadena.length} cadenas · ${a.porProducto.length} productos`} />
+        <Kpi label="Fotos del período" value={<NumeroAnimado valor={fotosPer} formato={entero} />} sub={a.rows.filter((r) => !r.fotoId).length ? `${a.rows.filter((r) => !r.fotoId).length} precios sin foto (datos de partida)` : undefined} />
       </Row>
 
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14 }}>
@@ -72,7 +74,7 @@ export default function Resumen() {
           {a.porCadena.length > 0 && <Text style={{ color: C.muted, fontSize: 11 }}>La línea negra marca 100 %.</Text>}
         </Card>
 
-        <Card title={`Alertas${cadena === TODAS ? '' : ` en ${cadena}`} (${a.alertas.length})`} style={{ flexGrow: 2, flexShrink: 1, flexBasis: 520, minWidth: 0 }}>
+        <Card title={`Alertas${!cadena ? '' : ` en ${cadena}`} (${a.alertas.length})`} style={{ flexGrow: 2, flexShrink: 1, flexBasis: 520, minWidth: 0 }}>
           {a.alertas.length === 0 ? (
             <Empty text="Ninguna marca de la competencia está más barata que Los Granos." />
           ) : (
