@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { Text, View } from 'react-native';
-import { Badge, Card, Empty, H, Kpi, NumeroAnimado, Row, Sub, Table } from '../components/ui';
+import { Badge, Card, Empty, H, Kpi, NumeroAnimado, Row, Sub, Table, useValorAnimado } from '../components/ui';
 import { useApp } from '../store/AppContext';
 import { useAnalisis } from '../store/useAnalisis';
 import { analizar, clp, filtrar, pct, periodoDe, periodoLabel, signedPct } from '../logic/calc';
@@ -52,25 +52,7 @@ export default function Resumen() {
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14 }}>
         <Card title="Índice LG por cadena" style={{ flexGrow: 1, flexShrink: 1, flexBasis: 340, minWidth: 0 }}>
           {a.porCadena.length === 0 && <Empty text="Sin datos para estos filtros." />}
-          {a.porCadena.map((c) => {
-            const col = colorIndice(c.indice);
-            const w = c.indice == null ? 0 : Math.min(1.4, c.indice) / 1.4;
-            return (
-              <View key={c.cadena} style={{ marginBottom: 10 }}>
-                <Row style={{ justifyContent: 'space-between' }} wrap={false}>
-                  <Text style={{ fontWeight: '700', color: C.ink }}>{c.cadena}</Text>
-                  <Text style={{ fontWeight: '800', color: c.indice != null && c.indice > 1 ? C.red : C.green }}>{pct(c.indice)}</Text>
-                </Row>
-                <View style={{ height: 10, backgroundColor: '#F0EEE8', borderRadius: 5, marginTop: 4, overflow: 'hidden' }}>
-                  <View style={{ width: `${w * 100}%`, height: '100%', backgroundColor: col.bg === 'rgb(255,255,255)' ? '#ddd' : col.bg }} />
-                  <View style={{ position: 'absolute', left: `${(1 / 1.4) * 100}%`, top: 0, bottom: 0, width: 2, backgroundColor: C.ink }} />
-                </View>
-                <Text style={{ color: C.muted, fontSize: 12, marginTop: 2 }}>
-                  {c.productos} productos comparados · {c.alertas} alertas
-                </Text>
-              </View>
-            );
-          })}
+          {a.porCadena.map((c, i) => <FilaIndice key={i} c={c} />)}
           {a.porCadena.length > 0 && <Text style={{ color: C.muted, fontSize: 11 }}>La línea negra marca 100 %.</Text>}
         </Card>
 
@@ -103,6 +85,28 @@ export default function Resumen() {
           )}
         </Card>
       </View>
+    </View>
+  );
+}
+
+/** Barra del índice LG de una cadena: al cambiar de cadena la barra se estira o encoge y cambia de color con suavidad. */
+function FilaIndice({ c }: { c: { cadena: string; indice: number | null; productos: number; alertas: number } }) {
+  const idx = useValorAnimado(c.indice ?? 0, 700, 0);
+  const col = colorIndice(c.indice == null ? null : idx);
+  const w = Math.max(0, Math.min(1.4, idx)) / 1.4;
+  return (
+    <View style={{ marginBottom: 10 }}>
+      <Row style={{ justifyContent: 'space-between' }} wrap={false}>
+        <Text style={{ fontWeight: '700', color: C.ink }}>{c.cadena}</Text>
+        <Text style={{ fontWeight: '800', color: c.indice == null ? C.muted : idx > 1 ? C.red : C.green }}>{c.indice == null ? '–' : pct(idx)}</Text>
+      </Row>
+      <View style={{ height: 10, backgroundColor: '#F0EEE8', borderRadius: 5, marginTop: 4, overflow: 'hidden' }}>
+        <View style={{ width: `${w * 100}%`, height: '100%', backgroundColor: col.bg, borderRightWidth: w > 0 ? 1 : 0, borderColor: 'rgba(0,0,0,0.12)' }} />
+        <View style={{ position: 'absolute', left: `${(1 / 1.4) * 100}%`, top: 0, bottom: 0, width: 2, backgroundColor: C.ink }} />
+      </View>
+      <Text style={{ color: C.muted, fontSize: 12, marginTop: 2 }}>
+        {c.productos} productos comparados · {c.alertas} alertas
+      </Text>
     </View>
   );
 }

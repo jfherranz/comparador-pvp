@@ -316,10 +316,10 @@ export const s = StyleSheet.create({
   tdText: { fontSize: 13, color: C.ink },
 });
 
-/** Número que sube o baja rápido hasta su nuevo valor cuando cambia (ej. al cambiar de cadena). */
-export function NumeroAnimado({ valor, formato, ms = 650 }: { valor: number; formato: (n: number) => string; ms?: number }) {
-  const [v, setV] = useState(valor);
-  const actual = useRef(valor);
+/** Valor que avanza rápido hasta `valor` cada vez que cambia (arranca rápido y frena al llegar). */
+export function useValorAnimado(valor: number, ms = 650, inicial = valor) {
+  const [v, setV] = useState(inicial);
+  const actual = useRef(inicial);
   useEffect(() => {
     const ini = actual.current;
     const fin = valor;
@@ -328,7 +328,7 @@ export function NumeroAnimado({ valor, formato, ms = 650 }: { valor: number; for
     let raf = 0;
     const paso = () => {
       const p = Math.min(1, (Date.now() - t0) / ms);
-      const x = ini + (fin - ini) * (1 - Math.pow(1 - p, 3)); // arranca rápido y frena al llegar
+      const x = ini + (fin - ini) * (1 - Math.pow(1 - p, 3));
       actual.current = x;
       setV(x);
       if (p < 1) raf = requestAnimationFrame(paso);
@@ -336,5 +336,10 @@ export function NumeroAnimado({ valor, formato, ms = 650 }: { valor: number; for
     raf = requestAnimationFrame(paso);
     return () => cancelAnimationFrame(raf);
   }, [valor, ms]);
-  return <>{formato(v)}</>;
+  return v;
+}
+
+/** Número que sube o baja rápido hasta su nuevo valor cuando cambia (ej. al cambiar de cadena). */
+export function NumeroAnimado({ valor, formato, ms = 650 }: { valor: number; formato: (n: number) => string; ms?: number }) {
+  return <>{formato(useValorAnimado(valor, ms))}</>;
 }
